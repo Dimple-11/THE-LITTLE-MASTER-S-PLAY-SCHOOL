@@ -18,6 +18,7 @@ export const DEFAULT_SETTINGS: SchoolSettings = {
   id: 'school-settings-1',
   school_name: "The Little Master's Play Way School",
   tagline: "Little Steps, Big Dreams!",
+  academic_session: "2027-28",
   phone: "+91 98765 43210",
   whatsapp: "+91 98765 43210",
   email: "admissions@thelittlemasters.edu.in",
@@ -168,7 +169,7 @@ export const DEFAULT_EVENTS: SchoolEvent[] = [
 export const DEFAULT_ANNOUNCEMENTS: Announcement[] = [
   {
     id: 'ann-1',
-    title: 'Admissions Open for Academic Session 2026-27',
+    title: 'Admissions Open for Academic Session 2027-28',
     category: 'Admissions',
     content: 'Enquiries and campus visits are now open for Playgroup, Nursery, LKG, and UKG. Limited seats per batch to preserve our high teacher-to-student care ratio.',
     priority: 'high',
@@ -247,6 +248,12 @@ export const DEFAULT_PAGE_CONTENT: Record<string, PageContent> = {
     title: "Welcome to The Little Master's Play Way School",
     subtitle: "A warm, nurturing second home where little hearts feel secure and cherished",
     body_text: "At The Little Master's Play Way School, we believe early childhood is a precious chapter of boundless curiosity. We provide an enchanting, safe, and joyful ecosystem where children learn through tactile play, musical rhymes, storytelling, and friendship.",
+  },
+  uniform_info: {
+    id: 'pc-uniform',
+    section_key: 'uniform_info',
+    title: 'School Uniform',
+    body_text: 'Our uniform is designed for comfort, safety and a sense of belonging. The bright sunshine yellow upper and tangerine orange accents reflect the cheerful spirit of our school. Detailed dress-code guidelines can be updated by school management.',
   },
   principals_message: {
     id: 'pc-3',

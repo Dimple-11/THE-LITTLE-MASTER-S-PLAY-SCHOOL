@@ -16,9 +16,10 @@ import {
 
 interface NavbarProps {
   onOpenAdmission: (defaultClass?: 'Playgroup' | 'Nursery' | 'LKG' | 'UKG') => void;
+  settings?: import('@/types').SchoolSettings;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ onOpenAdmission }) => {
+export const Navbar: React.FC<NavbarProps> = ({ onOpenAdmission, settings }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
@@ -42,41 +43,42 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAdmission }) => {
     {
       title: 'About Us',
       links: [
-        { label: 'About School', href: '/about' },
         { label: 'Our Story', href: '/about/story' },
-        { label: 'Our Philosophy', href: '/about/philosophy' },
-        { label: "Principal's Message", href: '/about/principal' },
-        { label: 'Our Facilities', href: '/about/facilities' },
+        { label: 'Vision and Mission', href: '/about/philosophy' },
+        { label: 'Our Learning Approach', href: '/academics/approach' },
       ],
     },
     {
       title: 'Academics',
       links: [
-        { label: 'All Programs', href: '/academics' },
-        { label: 'Playgroup (1.5 - 2.5 yrs)', href: '/academics/playgroup' },
-        { label: 'Nursery (2.5 - 3.5 yrs)', href: '/academics/nursery' },
-        { label: 'Junior KG / LKG (3.5 - 4.5 yrs)', href: '/academics/lkg' },
-        { label: 'Senior KG / UKG (4.5 - 5.5 yrs)', href: '/academics/ukg' },
-        { label: 'Learning Approach', href: '/academics/approach' },
+        { label: 'Playgroup', href: '/academics/playgroup' },
+        { label: 'Nursery', href: '/academics/nursery' },
+        { label: 'LKG', href: '/academics/lkg' },
+        { label: 'UKG', href: '/academics/ukg' },
       ],
     },
     {
       title: 'Life at School',
       links: [
-        { label: 'Daily Activities', href: '/activities' },
-        { label: 'Photo Gallery', href: '/gallery' },
+        { label: 'Activities', href: '/activities' },
         { label: 'Celebrations', href: '/celebrations' },
-        { label: 'Events Calendar', href: '/events' },
+        { label: 'Gallery', href: '/gallery' },
+        { label: 'Events', href: '/events' },
       ],
     },
     {
       title: 'Admissions',
       links: [
-        { label: 'Overview', href: '/admissions' },
         { label: 'Admission Process', href: '/admissions/process' },
-        { label: 'Age Eligibility', href: '/admissions/eligibility' },
-        { label: 'Documents Required', href: '/admissions/documents' },
-        { label: 'Admissions FAQ', href: '/admissions/faqs' },
+        { label: 'Enquiry Form', href: '/admissions' },
+      ],
+    },
+    {
+      title: "Parents' Corner",
+      links: [
+        { label: 'FAQs', href: '/admissions/faqs' },
+        { label: 'School Uniform', href: '/#school-uniform' },
+        { label: 'Parent Information', href: '/parents' },
       ],
     },
   ];
@@ -92,7 +94,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAdmission }) => {
       {/* Top Banner Notice: Admissions Alert */}
       <div className="bg-brand-orange text-white text-xs font-semibold py-1 px-4 text-center flex items-center justify-center gap-2">
         <Sparkles className="w-3.5 h-3.5 animate-spin" style={{ animationDuration: '4s' }} />
-        <span>Admissions Open for 2026-27 Session! Limited Seats for Caring 1:6 Ratio</span>
+        <span>Admissions Open for {settings?.academic_session || '2027-28'} Session!</span>
         <button
           onClick={() => onOpenAdmission()}
           className="underline font-bold hover:text-brand-yellow ml-1 cursor-pointer"
@@ -203,16 +205,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAdmission }) => {
 
         {/* CTA BUTTONS (RIGHT) */}
         <div className="flex items-center gap-2 sm:gap-3">
-          {/* Admin link shortcut */}
-          <Link
-            to="/admin"
-            title="School Admin Portal"
-            className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-peach text-brand-brown text-xs font-bold border border-brand-orange/30 hover:bg-brand-yellow/40 transition-colors"
-          >
-            <UserCheck className="w-3.5 h-3.5 text-brand-orange" />
-            <span>Admin</span>
-          </Link>
-
           {/* Prominent Enquire Now Button */}
           <button
             onClick={() => onOpenAdmission()}
@@ -288,11 +280,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAdmission }) => {
                 </button>
 
                 <Link
-                  to="/admin"
+                  to="/contact"
                   className="w-full py-2.5 rounded-2xl bg-white border border-brand-orange/40 text-brand-brown font-bubble text-sm font-bold text-center flex items-center justify-center gap-2"
                 >
-                  <UserCheck className="w-4 h-4 text-brand-orange" />
-                  <span>Admin Dashboard</span>
+                  <span>Contact School</span>
                 </Link>
               </div>
             </div>

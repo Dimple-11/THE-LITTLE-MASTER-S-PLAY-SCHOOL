@@ -1,11 +1,7 @@
 import React from 'react';
 import { Camera, Sparkles, Image as ImageIcon } from 'lucide-react';
-import { Link } from 'react-router-dom';
 
-export const EmptyGalleryIllustration: React.FC<{
-  onAddClick?: () => void;
-  showAdminPrompt?: boolean;
-}> = ({ onAddClick, showAdminPrompt = true }) => {
+export const EmptyGalleryIllustration: React.FC = () => {
   return (
     <div className="bg-white/80 backdrop-blur-sm border-2 border-dashed border-brand-orange/40 rounded-4xl p-8 md:p-12 text-center max-w-2xl mx-auto shadow-card">
       <div className="relative w-28 h-28 mx-auto mb-6 flex items-center justify-center">
@@ -21,7 +17,7 @@ export const EmptyGalleryIllustration: React.FC<{
         Real Campus Moments Are Being Captured!
       </h3>
       <p className="text-stone-600 max-w-lg mx-auto leading-relaxed mb-6 font-medium">
-        Our little masters are busy painting, singing, discovering, and smiling! Verified photographs of classroom adventures, celebrations, and campus joy will be published here through our admin portal.
+        Our little masters are busy painting, singing, discovering, and smiling! Verified photographs of classroom adventures, celebrations, and campus joy will be published here soon.
       </p>
 
       <div className="flex flex-wrap items-center justify-center gap-3">
@@ -30,14 +26,6 @@ export const EmptyGalleryIllustration: React.FC<{
           <span>Real School Photos Only — Zero Stock Photos</span>
         </div>
 
-        {showAdminPrompt && (
-          <Link
-            to="/admin/gallery"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-brand-orange hover:bg-brand-deepOrange text-white text-sm font-bold shadow-playful-orange transition-all hover:scale-105 active:scale-95"
-          >
-            <span>School Admin? Upload Real Photos</span>
-          </Link>
-        )}
       </div>
     </div>
   );

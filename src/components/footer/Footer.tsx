@@ -20,6 +20,7 @@ export const Footer: React.FC<FooterProps> = ({ settings, onOpenAdmission }) => 
               <img
                 src="/logo.png"
                 alt="The Little Master's Play Way School"
+                loading="lazy"
                 className="h-20 w-auto object-contain drop-shadow-sm"
               />
               <div>
@@ -40,7 +41,7 @@ export const Footer: React.FC<FooterProps> = ({ settings, onOpenAdmission }) => 
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-brand-orange hover:bg-brand-deepOrange text-white font-bubble text-sm font-bold shadow-playful-orange hover:scale-105 active:scale-95 transition-all"
               >
                 <Sparkles className="w-4 h-4 text-brand-yellow" />
-                <span>Admissions 2026-27</span>
+                <span>Admissions {settings.academic_session || '2027-28'}</span>
               </button>
             </div>
           </div>
@@ -178,8 +179,8 @@ export const Footer: React.FC<FooterProps> = ({ settings, onOpenAdmission }) => 
               Privacy Policy
             </Link>
             <span>•</span>
-            <Link to="/admin" className="text-brand-deepOrange hover:underline font-bold">
-              School Administration Portal
+            <Link to="/privacy-policy" className="hover:text-brand-orange transition-colors">
+              Terms &amp; Conditions
             </Link>
           </div>
         </div>

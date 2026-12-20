@@ -38,8 +38,7 @@ import {
   CelebrationsIcon,
   CreativeLearningIcon,
 } from '@/components/illustrations/ActivityIllustrations';
-import { EmptyGalleryIllustration } from '@/components/illustrations/EmptyGalleryIllustration';
-import { LittleLearnersCorner } from '@/components/games/LittleLearnersCorner';
+import { QuoteMarquee } from '@/components/common/QuoteMarquee';
 
 interface HomeProps {
   settings: SchoolSettings;
@@ -49,6 +48,7 @@ interface HomeProps {
 export const Home: React.FC<HomeProps> = ({ settings, onOpenAdmission }) => {
   const [heroContent, setHeroContent] = useState<PageContent | null>(null);
   const [welcomeContent, setWelcomeContent] = useState<PageContent | null>(null);
+  const [uniformContent, setUniformContent] = useState<PageContent | null>(null);
   const [programs, setPrograms] = useState<Program[]>([]);
   const [events, setEvents] = useState<SchoolEvent[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
@@ -57,9 +57,10 @@ export const Home: React.FC<HomeProps> = ({ settings, onOpenAdmission }) => {
 
   useEffect(() => {
     const loadData = async () => {
-      const [hero, welcome, progs, evts, anns, gal] = await Promise.all([
+      const [hero, welcome, uniform, progs, evts, anns, gal] = await Promise.all([
         DataStore.getPageContent('home_hero'),
         DataStore.getPageContent('home_welcome'),
+        DataStore.getPageContent('uniform_info'),
         DataStore.getPrograms(),
         DataStore.getEvents(),
         DataStore.getAnnouncements(),
@@ -67,6 +68,7 @@ export const Home: React.FC<HomeProps> = ({ settings, onOpenAdmission }) => {
       ]);
       setHeroContent(hero);
       setWelcomeContent(welcome);
+      setUniformContent(uniform);
       setPrograms(progs);
       setEvents(evts.filter((e) => e.is_published));
       setAnnouncements(anns.filter((a) => a.is_published));
@@ -104,9 +106,9 @@ export const Home: React.FC<HomeProps> = ({ settings, onOpenAdmission }) => {
               transition={{ duration: 0.6, delay: 0.1 }}
               className="text-4xl sm:text-6xl xl:text-7xl font-bubble text-brand-brown leading-[1.08] tracking-tight"
             >
-              Little Steps,{' '}
+              Little Steps Today,{' '}
               <span className="relative inline-block text-brand-deepOrange">
-                Big Dreams!
+                Big Dreams Tomorrow!
                 <svg
                   className="absolute -bottom-2 left-0 w-full h-4 text-brand-yellow -z-10"
                   viewBox="0 0 100 20"
@@ -124,7 +126,7 @@ export const Home: React.FC<HomeProps> = ({ settings, onOpenAdmission }) => {
               transition={{ duration: 0.6, delay: 0.2 }}
               className="text-lg sm:text-xl md:text-2xl text-stone-600 font-medium max-w-2xl mx-auto lg:mx-0 leading-relaxed"
             >
-              {heroContent?.subtitle || 'Every little mind has a big world waiting to be discovered.'}
+              {heroContent?.subtitle || 'Every little discovery begins with curiosity. At The Little Master’s Play Way School, we make early learning a joyful journey filled with exploration, creativity and happy memories.'}
             </motion.p>
 
             <motion.p
@@ -134,7 +136,7 @@ export const Home: React.FC<HomeProps> = ({ settings, onOpenAdmission }) => {
               className="text-stone-600 text-base max-w-xl mx-auto lg:mx-0"
             >
               {heroContent?.body_text ||
-                "At The Little Master's Play Way School, we believe every child is born a curious explorer. Through play, music, storytelling, and warm encouragement, we spark a lifelong love for learning."}
+                "Every little discovery begins with curiosity. We nurture exploration, creativity and happy memories in a caring environment."}
             </motion.p>
 
             {/* Action Buttons */}
@@ -144,21 +146,21 @@ export const Home: React.FC<HomeProps> = ({ settings, onOpenAdmission }) => {
               transition={{ duration: 0.6, delay: 0.3 }}
               className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-2"
             >
-              <button
-                onClick={() => onOpenAdmission()}
-                className="px-8 py-4 rounded-full bg-gradient-to-r from-brand-orange to-brand-deepOrange hover:from-brand-deepOrange hover:to-brand-orange text-white font-bubble text-lg font-bold shadow-playful-orange hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
-              >
-                <Sparkles className="w-5 h-5 text-brand-yellow" />
-                <span>Enquire for Admission</span>
-              </button>
-
               <a
                 href="#our-programs"
-                className="px-7 py-4 rounded-full bg-white hover:bg-brand-yellow/30 text-brand-brown font-bubble text-lg font-bold border-2 border-brand-yellow shadow-playful hover:scale-105 active:scale-95 transition-all flex items-center gap-2"
+                className="px-8 py-4 rounded-full bg-gradient-to-r from-brand-orange to-brand-deepOrange hover:from-brand-deepOrange hover:to-brand-orange text-white font-bubble text-lg font-bold shadow-playful-orange hover:scale-105 active:scale-95 transition-all flex items-center gap-2"
               >
-                <span>Explore Programs</span>
-                <ArrowRight className="w-5 h-5 text-brand-orange" />
+                <Sparkles className="w-5 h-5 text-brand-yellow" />
+                <span>Explore Our School</span>
               </a>
+
+              <button
+                onClick={() => onOpenAdmission()}
+                className="px-7 py-4 rounded-full bg-white hover:bg-brand-yellow/30 text-brand-brown font-bubble text-lg font-bold border-2 border-brand-yellow shadow-playful hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
+              >
+                <span>Enquire for Admission</span>
+                <ArrowRight className="w-5 h-5 text-brand-orange" />
+              </button>
             </motion.div>
 
             {/* Trust Badges */}
@@ -168,10 +170,6 @@ export const Home: React.FC<HomeProps> = ({ settings, onOpenAdmission }) => {
               transition={{ duration: 0.6, delay: 0.4 }}
               className="pt-4 flex flex-wrap items-center justify-center lg:justify-start gap-6 text-xs sm:text-sm font-bold text-stone-600"
             >
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-brand-green" />
-                <span>Caring 1:6 Ratio</span>
-              </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-brand-blue" />
                 <span>Activity-Based Learning</span>
@@ -189,6 +187,8 @@ export const Home: React.FC<HomeProps> = ({ settings, onOpenAdmission }) => {
           </div>
         </div>
       </section>
+
+      <QuoteMarquee />
 
       {/* ======================================================== */}
       {/* PINNED ANNOUNCEMENTS (IF ANY) */}
@@ -269,10 +269,6 @@ export const Home: React.FC<HomeProps> = ({ settings, onOpenAdmission }) => {
                   <div className="font-bubble text-2xl font-bold text-brand-red">100%</div>
                   <div className="text-xs font-bold text-stone-600">Play-Way Method</div>
                 </div>
-                <div className="p-4 rounded-2xl bg-brand-cream border border-brand-yellow">
-                  <div className="font-bubble text-2xl font-bold text-brand-blue">1 : 6</div>
-                  <div className="text-xs font-bold text-stone-600">Teacher Ratio</div>
-                </div>
                 <div className="p-4 rounded-2xl bg-brand-cream border border-brand-yellow col-span-2 sm:col-span-1">
                   <div className="font-bubble text-2xl font-bold text-brand-green">Safe</div>
                   <div className="text-xs font-bold text-stone-600">Child-First Campus</div>
@@ -317,6 +313,9 @@ export const Home: React.FC<HomeProps> = ({ settings, onOpenAdmission }) => {
               color: 'border-brand-yellow bg-white',
               badge: 'bg-brand-yellow text-brand-brown',
               icon: Smile,
+              image: '/Learning_thorugh_play.png',
+              alt: 'Children exploring through play at school',
+              photo: 'Landscape · 1200 × 800 px · 3:2 · 1 image sufficient',
             },
             {
               title: 'Creative Development',
@@ -324,6 +323,9 @@ export const Home: React.FC<HomeProps> = ({ settings, onOpenAdmission }) => {
               color: 'border-brand-orange bg-white',
               badge: 'bg-brand-orange text-white',
               icon: Sparkles,
+              image: '/Creative_developmnet.png',
+              alt: 'Children engaged in creative development activity',
+              photo: 'Square · 1000 × 1000 px · 1:1 · 1 image sufficient',
             },
             {
               title: 'Caring Environment',
@@ -331,6 +333,9 @@ export const Home: React.FC<HomeProps> = ({ settings, onOpenAdmission }) => {
               color: 'border-brand-red bg-white',
               badge: 'bg-brand-red text-white',
               icon: Heart,
+              image: '/Caring_environment.png',
+              alt: 'A caring classroom environment at school',
+              photo: 'Landscape · 1200 × 800 px · 3:2 · 1 image sufficient',
             },
             {
               title: 'Confidence Building',
@@ -338,6 +343,9 @@ export const Home: React.FC<HomeProps> = ({ settings, onOpenAdmission }) => {
               color: 'border-brand-blue bg-white',
               badge: 'bg-brand-blue text-white',
               icon: Star,
+              image: '/confidence_building.png',
+              alt: 'Child building confidence through classroom activities',
+              photo: 'Portrait · 800 × 1000 px · 4:5 · 1 image sufficient',
             },
             {
               title: 'Social Development',
@@ -345,6 +353,9 @@ export const Home: React.FC<HomeProps> = ({ settings, onOpenAdmission }) => {
               color: 'border-brand-green bg-white',
               badge: 'bg-brand-green text-white',
               icon: Users,
+              image: '/Social_development.png',
+              alt: 'Children playing together and developing social skills',
+              photo: 'Landscape · 1200 × 800 px · 3:2 · 1 image sufficient',
             },
             {
               title: 'Activity-Based Curriculum',
@@ -352,16 +363,28 @@ export const Home: React.FC<HomeProps> = ({ settings, onOpenAdmission }) => {
               color: 'border-brand-deepOrange bg-white',
               badge: 'bg-brand-deepOrange text-white',
               icon: Compass,
+              image: '/Activity_based_curriculam.png',
+              alt: 'Children participating in an activity-based curriculum',
+              photo: 'Square · 1000 × 1000 px · 1:1 · 1 image sufficient',
             },
           ].map((pillar, idx) => (
             <motion.div
               key={idx}
               whileHover={{ y: -6 }}
-              className={`p-7 rounded-4xl border-2 ${pillar.color} shadow-card transition-all flex flex-col justify-between`}
+              className={`group rounded-4xl border-2 ${pillar.color} shadow-card hover:shadow-playful transition-all overflow-hidden flex flex-col`}
             >
-              <div>
-                <div className={`w-12 h-12 rounded-2xl ${pillar.badge} flex items-center justify-center mb-4 shadow-sm`}>
-                  <pillar.icon className="w-6 h-6" />
+              <div className="relative h-44 overflow-hidden bg-brand-cream border-b-2 border-brand-yellow/50">
+                <img
+                  src={pillar.image}
+                  alt={pillar.alt}
+                  loading="lazy"
+                  className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                />
+              </div>
+
+              <div className="p-6 flex-1 flex flex-col">
+                <div className={`w-11 h-11 rounded-2xl ${pillar.badge} flex items-center justify-center mb-3 shadow-sm -mt-10 relative z-10 border-2 border-white`}>
+                  <pillar.icon className="w-5 h-5" />
                 </div>
                 <h3 className="text-xl font-bubble text-brand-brown mb-2">{pillar.title}</h3>
                 <p className="text-stone-600 text-sm leading-relaxed font-medium">{pillar.desc}</p>
@@ -584,14 +607,53 @@ export const Home: React.FC<HomeProps> = ({ settings, onOpenAdmission }) => {
       </section>
 
       {/* ======================================================== */}
+      {/* SECTION 6.5: OUR SCHOOL UNIFORM */}
+      {/* ======================================================== */}
+      <section id="school-uniform" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-white rounded-5xl p-8 md:p-14 border-4 border-brand-yellow/60 shadow-card grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-5 text-center">
+            <img
+              src="/dress.png"
+              alt="The Little Master's Play Way School uniform"
+              loading="lazy"
+              className="w-64 md:w-80 h-auto mx-auto drop-shadow-xl"
+            />
+            <div className="mt-4 inline-block px-4 py-1.5 rounded-full bg-brand-cream border border-brand-orange/30 font-bubble text-xs font-bold text-brand-brown">
+              Official Uniform Reference
+            </div>
+          </div>
+          <div className="lg:col-span-7 space-y-4">
+            <span className="px-3.5 py-1 rounded-full bg-brand-orange/20 text-brand-deepOrange font-bubble text-xs font-bold uppercase tracking-wider">
+              Dress Code
+            </span>
+            <h2 className="text-3xl md:text-5xl font-bubble text-brand-brown mt-2 mb-3">
+              Our School Uniform
+            </h2>
+            <p className="text-stone-600 font-medium leading-relaxed">
+              {uniformContent?.body_text ||
+                'Our uniform is designed for comfort, safety and a sense of belonging. The bright sunshine yellow upper and tangerine orange accents reflect the cheerful spirit of our school. Detailed dress-code guidelines can be updated by school management.'}
+            </p>
+            <ul className="space-y-2 text-sm font-semibold text-stone-600">
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-brand-green" /> Comfortable, child-safe fabrics
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-brand-blue" /> Bright, cheerful colour palette
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-brand-orange" /> Easy for little hands to manage
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* ======================================================== */}
       {/* SECTION 7: PHOTO GALLERY */}
       {/* ======================================================== */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-10">
-          <span className="px-3.5 py-1 rounded-full bg-brand-orange/20 text-brand-deepOrange font-bubble text-xs font-bold uppercase tracking-wider">
-            Moments & Smiles
-          </span>
-          <h2 className="text-3xl md:text-5xl font-bubble text-brand-brown mt-2 mb-3">
+          <h2 className="text-3xl md:text-5xl font-bubble text-brand-brown mb-3">
             Campus Photo Gallery
           </h2>
           <p className="text-stone-600 font-medium">
@@ -599,9 +661,7 @@ export const Home: React.FC<HomeProps> = ({ settings, onOpenAdmission }) => {
           </p>
         </div>
 
-        {galleryItems.length === 0 ? (
-          <EmptyGalleryIllustration />
-        ) : (
+        {galleryItems.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {galleryItems.map((item) => (
               <div
@@ -712,13 +772,6 @@ export const Home: React.FC<HomeProps> = ({ settings, onOpenAdmission }) => {
       </section>
 
       {/* ======================================================== */}
-      {/* PART 9: LITTLE LEARNERS' CORNER (INTERACTIVE MINI-GAMES) */}
-      {/* ======================================================== */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <LittleLearnersCorner />
-      </section>
-
-      {/* ======================================================== */}
       {/* SECTION 10: ADMISSION CTA */}
       {/* ======================================================== */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -728,7 +781,7 @@ export const Home: React.FC<HomeProps> = ({ settings, onOpenAdmission }) => {
 
           <div className="relative z-10 max-w-3xl mx-auto space-y-4">
             <span className="inline-block px-4 py-1.5 rounded-full bg-white/20 text-brand-yellow font-bubble text-xs md:text-sm font-bold uppercase tracking-wider">
-              ✨ Admissions Open 2026-27
+              ✨ Admissions Open {settings.academic_session || '2027-28'}
             </span>
 
             <h2 className="text-3xl sm:text-5xl md:text-6xl font-bubble text-white leading-tight">

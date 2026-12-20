@@ -16,6 +16,7 @@ import {
   FAQsPage,
 } from '@/pages/Admissions/Admissions';
 import { Contact, PrivacyPolicy } from '@/pages/Contact/Contact';
+import { Parents } from '@/pages/Parents/Parents';
 import { AdminPage } from '@/admin/AdminPage';
 import { DataStore, DEFAULT_SETTINGS } from '@/services/store';
 import { SchoolSettings } from '@/types';
@@ -27,6 +28,42 @@ const ScrollToTop = () => {
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+};
+
+// Per-route document titles
+const RouteTitles = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const titles: Record<string, string> = {
+      '/': "The Little Master's Play Way School | Little Steps, Big Dreams!",
+      '/about': 'About Us | The Little Master\'s Play Way School',
+      '/about/story': 'Our Story | The Little Master\'s Play Way School',
+      '/about/philosophy': 'Our Philosophy | The Little Master\'s Play Way School',
+      '/about/principal': "Principal's Message | The Little Master's Play Way School",
+      '/about/facilities': 'Our Facilities | The Little Master\'s Play Way School',
+      '/academics': 'Academics | The Little Master\'s Play Way School',
+      '/academics/playgroup': 'Playgroup | The Little Master\'s Play Way School',
+      '/academics/nursery': 'Nursery | The Little Master\'s Play Way School',
+      '/academics/lkg': 'LKG | The Little Master\'s Play Way School',
+      '/academics/ukg': 'UKG | The Little Master\'s Play Way School',
+      '/academics/approach': 'Learning Approach | The Little Master\'s Play Way School',
+      '/activities': 'Activities | The Little Master\'s Play Way School',
+      '/gallery': 'Gallery | The Little Master\'s Play Way School',
+      '/celebrations': 'Celebrations | The Little Master\'s Play Way School',
+      '/events': 'Events | The Little Master\'s Play Way School',
+      '/admissions': 'Admissions | The Little Master\'s Play Way School',
+      '/admissions/process': 'Admission Process | The Little Master\'s Play Way School',
+      '/admissions/eligibility': 'Age Eligibility | The Little Master\'s Play Way School',
+      '/admissions/documents': 'Documents Required | The Little Master\'s Play Way School',
+      '/admissions/faqs': 'Admissions FAQ | The Little Master\'s Play Way School',
+      '/contact': 'Contact Us | The Little Master\'s Play Way School',
+      '/parents': 'Parents\' Corner | The Little Master\'s Play Way School',
+      '/privacy-policy': 'Privacy Policy | The Little Master\'s Play Way School',
+    };
+    const title = titles[pathname] || "The Little Master's Play Way School";
+    document.title = title;
   }, [pathname]);
   return null;
 };
@@ -68,8 +105,11 @@ export function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
+      <RouteTitles />
       <Routes>
-        {/* Protected Administration Portal (Has its own dedicated layout) */}
+        {/* Protected Administration Portal (dedicated direct-access route) */}
+        <Route path="/little-masters-control/*" element={<AdminPage />} />
+        {/* Backward-compatible alias (no public links point here) */}
         <Route path="/admin/*" element={<AdminPage />} />
 
         {/* Public Website Routes (Shared Navigation, Footer, and Admission Modal) */}
@@ -77,7 +117,7 @@ export function App() {
           path="*"
           element={
             <div className="min-h-screen flex flex-col bg-brand-cream text-brand-brown selection:bg-brand-yellow selection:text-brand-brown">
-              <Navbar onOpenAdmission={openAdmissionModal} />
+              <Navbar onOpenAdmission={openAdmissionModal} settings={settings} />
 
               <main className="flex-1">
                 <Routes>
@@ -123,6 +163,7 @@ export function App() {
 
                   {/* Contact & Legal */}
                   <Route path="/contact" element={<Contact settings={settings} />} />
+                  <Route path="/parents" element={<Parents />} />
                   <Route path="/privacy-policy" element={<PrivacyPolicy />} />
 
                   {/* 404 Fallback */}

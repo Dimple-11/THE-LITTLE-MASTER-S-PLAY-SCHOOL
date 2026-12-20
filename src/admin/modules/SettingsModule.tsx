@@ -117,6 +117,18 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({ settings, onRefr
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown mb-1">
+              Academic Session
+            </label>
+            <input
+              value={formData.academic_session || ''}
+              onChange={(e) => setFormData({ ...formData, academic_session: e.target.value })}
+              placeholder="2027-28"
+              className="w-full px-4 py-2.5 rounded-2xl bg-brand-cream border border-brand-orange/30 text-xs font-semibold outline-none focus:border-brand-orange"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown mb-1">
               Contact Phone Number *
             </label>
             <input

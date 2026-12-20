@@ -54,3 +54,27 @@
   background-image: radial-gradient(#FF941E 1.5px, transparent 1.5px);
   background-size: 24px 24px;
 }
+
+/* Continuous quote marquee */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.animate-marquee {
+  animation: marquee 45s linear infinite;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-marquee { display: none !important; }
+  .reduced-motion-static { display: block !important; }
+}

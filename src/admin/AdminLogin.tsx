@@ -11,9 +11,17 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess }) => {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [lockUntil, setLockUntil] = useState<number | null>(null);
+
+  const isLocked = lockUntil !== null && Date.now() < lockUntil;
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLocked) {
+      setErrorMsg('Too many failed attempts. Please try again later.');
+      return;
+    }
     setLoading(true);
     setErrorMsg('');
 
@@ -25,25 +33,38 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess }) => {
         });
 
         if (error) {
-          // If auth fails in supabase, allow fallback if matching master admin password
-          if (password === 'playway123' || password === 'admin123') {
-            onLoginSuccess(email);
-            return;
+          const next = failedAttempts + 1;
+          setFailedAttempts(next);
+          if (next >= 5) {
+            setLockUntil(Date.now() + 5 * 60 * 1000);
           }
           setErrorMsg(error.message);
           return;
         }
 
         if (data.user) {
+          setFailedAttempts(0);
+          setLockUntil(null);
           onLoginSuccess(data.user.email || email);
           return;
         }
       } else {
-        // Local mode authentication
-        if (password === 'playway123' || password === 'admin123' || password.length >= 6) {
+        // Local demo mode authentication (development only)
+        if (!import.meta.env.DEV) {
+          setErrorMsg('Demo authentication is disabled outside development mode. Configure Supabase for production.');
+          return;
+        }
+        if (password === 'playway123') {
+          setFailedAttempts(0);
+          setLockUntil(null);
           onLoginSuccess(email || 'admin@thelittlemasters.edu.in');
         } else {
-          setErrorMsg('Please enter a password with at least 6 characters (or use demo: playway123)');
+          const next = failedAttempts + 1;
+          setFailedAttempts(next);
+          if (next >= 5) {
+            setLockUntil(Date.now() + 5 * 60 * 1000);
+          }
+          setErrorMsg('Invalid demo credentials. Use the auto-fill button for evaluation.');
         }
       }
     } catch (err: any) {
@@ -56,6 +77,33 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess }) => {
   const fillDemoCredentials = () => {
     setEmail('admin@thelittlemasters.edu.in');
     setPassword('playway123');
+  };
+
+  const handleForgotPassword = async () => {
+    if (!email.trim()) {
+      setErrorMsg('Enter your admin email first to reset the password.');
+      return;
+    }
+    if (!isSupabaseConfigured() || !supabase) {
+      setErrorMsg('Password reset is only available when Supabase is configured.');
+      return;
+    }
+    setLoading(true);
+    setErrorMsg('');
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: window.location.origin + '/little-masters-control',
+      });
+      if (error) {
+        setErrorMsg(error.message);
+      } else {
+        setErrorMsg('If the email exists, a password reset link has been sent.');
+      }
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Password reset failed');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -117,9 +165,21 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess }) => {
             </div>
           </div>
 
+          {isSupabaseConfigured() && (
+            <div className="text-right">
+              <button
+                type="button"
+                onClick={handleForgotPassword}
+                className="text-xs font-semibold text-brand-blue hover:underline"
+              >
+                Forgot password?
+              </button>
+            </div>
+          )}
+
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || isLocked}
             className="w-full py-3.5 rounded-2xl bg-brand-orange hover:bg-brand-deepOrange text-white font-bubble text-base font-bold shadow-playful-orange hover:scale-102 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer mt-2"
           >
             {loading ? <span>Signing In...</span> : <span>Enter Administration Portal</span>}

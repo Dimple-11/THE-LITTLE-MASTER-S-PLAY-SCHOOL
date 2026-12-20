@@ -23,8 +23,14 @@ export const GalleryModule: React.FC<GalleryModuleProps> = ({ items, categories,
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      alert('Please select an image file (PNG, JPG, WebP).');
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+    const maxSizeBytes = 5 * 1024 * 1024;
+    if (!allowedTypes.includes(file.type)) {
+      alert('Please select an image file (PNG, JPG, WebP, GIF).');
+      return;
+    }
+    if (file.size > maxSizeBytes) {
+      alert('Image must be 5MB or smaller.');
       return;
     }
 

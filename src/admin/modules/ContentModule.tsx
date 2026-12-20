@@ -14,16 +14,18 @@ export const ContentModule: React.FC = () => {
 
   const [principalTitle, setPrincipalTitle] = useState('');
   const [principalBody, setPrincipalBody] = useState('');
+  const [uniformBody, setUniformBody] = useState('');
 
   const [isSaving, setIsSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState(false);
 
   useEffect(() => {
     const load = async () => {
-      const [h, w, p] = await Promise.all([
+      const [h, w, p, u] = await Promise.all([
         DataStore.getPageContent('home_hero'),
         DataStore.getPageContent('home_welcome'),
         DataStore.getPageContent('principals_message'),
+        DataStore.getPageContent('uniform_info'),
       ]);
       setHeroTitle(h.title || 'Little Steps, Big Dreams!');
       setHeroSubtitle(h.subtitle || 'Every little mind has a big world waiting to be discovered.');
@@ -35,6 +37,7 @@ export const ContentModule: React.FC = () => {
 
       setPrincipalTitle(p.title || 'Message from the Principal');
       setPrincipalBody(p.body_text || '');
+      setUniformBody(u.body_text || '');
     };
     load();
   }, []);
@@ -57,6 +60,11 @@ export const ContentModule: React.FC = () => {
         DataStore.updatePageContent('principals_message', {
           title: principalTitle,
           body_text: principalBody,
+        }),
+        DataStore.updatePageContent('uniform_info', {
+          section_key: 'uniform_info',
+          title: 'School Uniform',
+          body_text: uniformBody,
         }),
       ]);
       setSavedMsg(true);
@@ -150,6 +158,27 @@ export const ContentModule: React.FC = () => {
               rows={3}
               value={welcomeBody}
               onChange={(e) => setWelcomeBody(e.target.value)}
+              className="w-full px-4 py-2.5 rounded-2xl bg-brand-cream border border-brand-orange/30 text-xs font-semibold outline-none focus:border-brand-orange resize-none"
+            />
+          </div>
+        </div>
+
+        {/* Uniform Section Card */}
+        <div className="bg-white rounded-4xl p-6 md:p-8 border-2 border-brand-orange/30 shadow-card space-y-4">
+          <div className="flex items-center gap-2 border-b border-brand-cream pb-3">
+            <span className="w-8 h-8 rounded-xl bg-brand-orange/20 text-brand-deepOrange flex items-center justify-center font-bold text-sm">
+              4
+            </span>
+            <h3 className="text-xl font-bubble text-brand-brown">School Uniform Description</h3>
+          </div>
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown mb-1">
+              Description shown on homepage
+            </label>
+            <textarea
+              rows={3}
+              value={uniformBody}
+              onChange={(e) => setUniformBody(e.target.value)}
               className="w-full px-4 py-2.5 rounded-2xl bg-brand-cream border border-brand-orange/30 text-xs font-semibold outline-none focus:border-brand-orange resize-none"
             />
           </div>

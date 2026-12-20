@@ -7,6 +7,7 @@
 INSERT INTO public.school_settings (
     school_name,
     tagline,
+    academic_session,
     phone,
     whatsapp,
     email,
@@ -17,6 +18,7 @@ INSERT INTO public.school_settings (
 ) VALUES (
     'The Little Master''s Play Way School',
     'Little Steps, Big Dreams!',
+    '2027-28',
     '+91 98765 43210',
     '+91 98765 43210',
     'admissions@thelittlemasters.edu.in',

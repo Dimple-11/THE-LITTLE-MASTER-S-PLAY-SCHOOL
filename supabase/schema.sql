@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS public.school_settings (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     school_name TEXT NOT NULL DEFAULT 'The Little Master''s Play Way School',
     tagline TEXT NOT NULL DEFAULT 'Little Steps, Big Dreams!',
+    academic_session TEXT DEFAULT '2027-28',
     phone TEXT NOT NULL DEFAULT '+91 98765 43210',
     whatsapp TEXT NOT NULL DEFAULT '+91 98765 43210',
     email TEXT NOT NULL DEFAULT 'contact@thelittlemasters.edu.in',
@@ -183,6 +184,21 @@ CREATE TABLE IF NOT EXISTS public.page_content (
 );
 
 -- ============================================================
+-- HELPER FUNCTION (SECURITY DEFINER) FOR ADMIN CHECKS
+-- ============================================================
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.admins a
+    WHERE a.auth_user_id = auth.uid() AND a.is_active = true
+  );
+$$;
+
+-- ============================================================
 -- ROW LEVEL SECURITY (RLS) POLICIES
 -- ============================================================
 
@@ -214,16 +230,40 @@ CREATE POLICY "Public can view page content" ON public.page_content FOR SELECT U
 -- PUBLIC WRITE PERMISSION (Anonymous visitors can submit admission enquiries)
 CREATE POLICY "Public can insert admission enquiries" ON public.admission_enquiries FOR INSERT WITH CHECK (true);
 
--- AUTHENTICATED ADMIN FULL ACCESS
-CREATE POLICY "Admins full access to admins table" ON public.admins FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Admins full access to school settings" ON public.school_settings FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Admins full access to admission enquiries" ON public.admission_enquiries FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Admins full access to programs" ON public.programs FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Admins full access to gallery categories" ON public.gallery_categories FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Admins full access to gallery" ON public.gallery FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Admins full access to events" ON public.events FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Admins full access to announcements" ON public.announcements FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Admins full access to testimonials" ON public.testimonials FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Admins full access to FAQs" ON public.faqs FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Admins full access to documents" ON public.documents FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Admins full access to page content" ON public.page_content FOR ALL TO authenticated USING (true) WITH CHECK (true);
+-- AUTHENTICATED ADMIN FULL ACCESS (role-based via admins table)
+CREATE POLICY "Admins full access to admins table" ON public.admins FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+CREATE POLICY "Admins full access to school settings" ON public.school_settings FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+CREATE POLICY "Admins full access to admission enquiries" ON public.admission_enquiries FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+CREATE POLICY "Admins full access to programs" ON public.programs FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+CREATE POLICY "Admins full access to gallery categories" ON public.gallery_categories FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+CREATE POLICY "Admins full access to gallery" ON public.gallery FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+CREATE POLICY "Admins full access to events" ON public.events FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+CREATE POLICY "Admins full access to announcements" ON public.announcements FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+CREATE POLICY "Admins full access to testimonials" ON public.testimonials FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+CREATE POLICY "Admins full access to FAQs" ON public.faqs FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+CREATE POLICY "Admins full access to documents" ON public.documents FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+CREATE POLICY "Admins full access to page content" ON public.page_content FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());

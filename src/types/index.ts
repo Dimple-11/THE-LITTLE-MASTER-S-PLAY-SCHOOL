@@ -2,6 +2,7 @@ export interface SchoolSettings {
   id: string;
   school_name: string;
   tagline: string;
+  academic_session?: string;
   phone: string;
   whatsapp: string;
   email: string;

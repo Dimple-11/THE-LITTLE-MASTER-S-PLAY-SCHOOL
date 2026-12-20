@@ -10,6 +10,7 @@ import { SettingsModule } from './modules/SettingsModule';
 import { ContentModule } from './modules/ContentModule';
 import { TestimonialsModule, FaqsModule } from './modules/TestimonialsFaqsModule';
 import { DataStore } from '@/services/store';
+import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import {
   AdmissionEnquiry,
   SchoolEvent,
@@ -24,9 +25,54 @@ import {
 
 export const AdminPage: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    if (isSupabaseConfigured()) return false;
     return localStorage.getItem('lmpw_admin_session') === 'true';
   });
+  const [authChecked, setAuthChecked] = useState<boolean>(() => !isSupabaseConfigured());
   const [activeTab, setActiveTab] = useState('overview');
+
+  // Verify Supabase session on mount
+  useEffect(() => {
+    if (isSupabaseConfigured() && supabase) {
+      supabase.auth.getSession().then(({ data }) => {
+        if (data.session) {
+          setIsAuthenticated(true);
+          if (data.session.user?.email) {
+            localStorage.setItem('lmpw_admin_email', data.session.user.email);
+          }
+        } else {
+          setIsAuthenticated(false);
+        }
+        setAuthChecked(true);
+      });
+      const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+        setIsAuthenticated(!!session);
+        if (session?.user?.email) {
+          localStorage.setItem('lmpw_admin_email', session.user.email);
+        } else {
+          localStorage.removeItem('lmpw_admin_email');
+        }
+      });
+      return () => {
+        sub.subscription.unsubscribe();
+      };
+    }
+  }, []);
+
+  // Keep admin portal out of search indexes
+  useEffect(() => {
+    document.title = 'School Administration Portal';
+    let meta = document.querySelector('meta[name="robots"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'robots');
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute('content', 'noindex, nofollow');
+    return () => {
+      meta?.setAttribute('content', 'index, follow');
+    };
+  }, []);
 
   // State data
   const [enquiries, setEnquiries] = useState<AdmissionEnquiry[]>([]);
@@ -74,11 +120,22 @@ export const AdminPage: React.FC = () => {
     setIsAuthenticated(true);
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    if (isSupabaseConfigured() && supabase) {
+      await supabase.auth.signOut();
+    }
     localStorage.removeItem('lmpw_admin_session');
     localStorage.removeItem('lmpw_admin_email');
     setIsAuthenticated(false);
   };
+
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen bg-brand-cream flex items-center justify-center">
+        <div className="text-brand-brown font-bubble text-lg">Verifying session...</div>
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return <AdminLogin onLoginSuccess={handleLoginSuccess} />;

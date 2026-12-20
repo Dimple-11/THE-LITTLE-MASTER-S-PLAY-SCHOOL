@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { DataStore } from '@/services/store';
+import { PageContent } from '@/types';
 import { Heart, Sparkles, BookOpen, Smile, ShieldCheck, Sun } from 'lucide-react';
 
 export const OurStory: React.FC = () => {
@@ -95,6 +97,11 @@ export const OurPhilosophy: React.FC = () => {
 };
 
 export const PrincipalsMessage: React.FC = () => {
+  const [content, setContent] = useState<PageContent | null>(null);
+  useEffect(() => {
+    DataStore.getPageContent('principals_message').then(setContent).catch(() => {});
+  }, []);
+
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
       <div className="text-center space-y-3">
@@ -121,6 +128,9 @@ export const PrincipalsMessage: React.FC = () => {
         </div>
 
         <div className="text-stone-700 leading-relaxed space-y-4 font-medium">
+          {content?.body_text && (
+            <p>{content.body_text}</p>
+          )}
           <p>
             Dear Parents, Guardians, and Well-Wishers,
           </p>

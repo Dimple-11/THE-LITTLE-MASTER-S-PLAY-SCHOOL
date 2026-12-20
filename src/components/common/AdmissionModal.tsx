@@ -146,7 +146,7 @@ export const AdmissionModal: React.FC<AdmissionModalProps> = ({
             <div className="flex items-center gap-2 mb-2">
               <span className="px-3 py-1 rounded-full bg-brand-yellow/40 text-brand-deepOrange font-bubble text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-brand-orange" />
-                Session 2026-27 Open
+                Session 2027-28 Open
               </span>
             </div>
 
