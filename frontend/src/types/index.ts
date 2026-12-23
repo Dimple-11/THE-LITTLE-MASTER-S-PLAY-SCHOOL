@@ -34,6 +34,15 @@ export interface AdmissionEnquiry {
   updated_at?: string;
 }
 
+export type StaffEnquiry = Omit<AdmissionEnquiry, 'interested_class' | 'child_age_group'> & {
+  kind: 'admission' | 'contact';
+  interested_class: AdmissionEnquiry['interested_class'] | null;
+  child_age_group: string | null;
+  assigned_to: string | null;
+  next_follow_up_at?: string | null;
+  academic_session?: string | null;
+};
+
 export interface Program {
   id: string;
   slug: 'playgroup' | 'nursery' | 'lkg' | 'ukg';
@@ -66,6 +75,15 @@ export interface GalleryItem {
   alt_text: string;
   image_url: string;
   thumbnail_url?: string;
+  featured_order?: number | null;
+  focal_x?: number;
+  focal_y?: number;
+  width?: number;
+  height?: number;
+  image_url_400?: string;
+  image_url_800?: string;
+  image_url_1200?: string;
+  delivery_version?: number;
   is_published: boolean;
   display_order: number;
   created_at: string;
@@ -128,7 +146,7 @@ export interface PageContent {
   title: string;
   subtitle?: string;
   body_text?: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
   updated_at?: string;
 }
 
@@ -136,5 +154,5 @@ export interface AdminUser {
   id: string;
   email: string;
   full_name: string;
-  role: 'administrator' | 'staff';
+  role: 'owner' | 'admissions' | 'editor';
 }

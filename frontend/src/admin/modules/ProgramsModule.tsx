@@ -1,5 +1,6 @@
+import { useStaffWrite } from './useStaffWrite';
 import React, { useState } from 'react';
-import { BookOpen, Check, Save, Sparkles } from 'lucide-react';
+import { Check, Save } from 'lucide-react';
 import { Program } from '@/types';
 import { DataStore } from '@/services/store';
 
@@ -9,6 +10,7 @@ interface ProgramsModuleProps {
 }
 
 export const ProgramsModule: React.FC<ProgramsModuleProps> = ({ programs, onRefresh }) => {
+  const { save, warning } = useStaffWrite();
   const [selectedProg, setSelectedProg] = useState<Program | null>(programs[0] || null);
   const [ageGroup, setAgeGroup] = useState(programs[0]?.age_group || '');
   const [timing, setTiming] = useState(programs[0]?.timing || '');
@@ -34,13 +36,13 @@ export const ProgramsModule: React.FC<ProgramsModuleProps> = ({ programs, onRefr
 
     setIsSaving(true);
     try {
-      await DataStore.updateProgram(selectedProg.id, {
+      if (!(await save(() => DataStore.updateProgram(selectedProg.id, {
         age_group: ageGroup.trim(),
         timing: timing.trim(),
         short_description: shortDesc.trim(),
         full_description: fullDesc.trim(),
         learning_objectives: objectives.split('\n').filter((l) => l.trim().length > 0),
-      });
+      })))) return;
       setSavedMsg(true);
       setTimeout(() => setSavedMsg(false), 2500);
       onRefresh();
@@ -51,6 +53,7 @@ export const ProgramsModule: React.FC<ProgramsModuleProps> = ({ programs, onRefr
 
   return (
     <div className="space-y-6">
+      {warning}
       <div>
         <h1 className="text-3xl font-bubble text-brand-brown">Programs Management</h1>
         <p className="text-stone-500 text-sm">

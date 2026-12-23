@@ -1,206 +1,139 @@
-import React, { useState } from 'react';
-import { Sparkles, Lock, Mail, ArrowRight, ShieldCheck, CheckCircle2 } from 'lucide-react';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+'use client';
 
-interface AdminLoginProps {
-  onLoginSuccess: (email: string) => void;
-}
+import Image from 'next/image';
+import { type ReactNode, useActionState, useState } from 'react';
+import { Lock, Mail } from 'lucide-react';
+import { authenticate, signOut } from '@/admin/actions';
 
-export const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess }) => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [failedAttempts, setFailedAttempts] = useState(0);
-  const [lockUntil, setLockUntil] = useState<number | null>(null);
-
-  const isLocked = lockUntil !== null && Date.now() < lockUntil;
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isLocked) {
-      setErrorMsg('Too many failed attempts. Please try again later.');
-      return;
-    }
-    setLoading(true);
-    setErrorMsg('');
-
-    try {
-      if (isSupabaseConfigured() && supabase) {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password: password.trim(),
-        });
-
-        if (error) {
-          const next = failedAttempts + 1;
-          setFailedAttempts(next);
-          if (next >= 5) {
-            setLockUntil(Date.now() + 5 * 60 * 1000);
-          }
-          setErrorMsg(error.message);
-          return;
-        }
-
-        if (data.user) {
-          setFailedAttempts(0);
-          setLockUntil(null);
-          onLoginSuccess(data.user.email || email);
-          return;
-        }
-      } else {
-        // Local demo mode authentication (development only)
-        if (!import.meta.env.DEV) {
-          setErrorMsg('Demo authentication is disabled outside development mode. Configure Supabase for production.');
-          return;
-        }
-        if (password === 'playway123') {
-          setFailedAttempts(0);
-          setLockUntil(null);
-          onLoginSuccess(email || 'admin@thelittlemasters.edu.in');
-        } else {
-          const next = failedAttempts + 1;
-          setFailedAttempts(next);
-          if (next >= 5) {
-            setLockUntil(Date.now() + 5 * 60 * 1000);
-          }
-          setErrorMsg('Invalid demo credentials. Use the auto-fill button for evaluation.');
-        }
-      }
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Login error occurred');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fillDemoCredentials = () => {
-    setEmail('admin@thelittlemasters.edu.in');
-    setPassword('playway123');
-  };
-
-  const handleForgotPassword = async () => {
-    if (!email.trim()) {
-      setErrorMsg('Enter your admin email first to reset the password.');
-      return;
-    }
-    if (!isSupabaseConfigured() || !supabase) {
-      setErrorMsg('Password reset is only available when Supabase is configured.');
-      return;
-    }
-    setLoading(true);
-    setErrorMsg('');
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: window.location.origin + '/little-masters-control',
-      });
-      if (error) {
-        setErrorMsg(error.message);
-      } else {
-        setErrorMsg('If the email exists, a password reset link has been sent.');
-      }
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Password reset failed');
-    } finally {
-      setLoading(false);
-    }
-  };
-
+export function StaffAuthCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="min-h-screen bg-brand-cream flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white border-4 border-brand-yellow rounded-5xl p-8 shadow-card relative overflow-hidden">
-        {/* Emblem */}
+      <div className="w-full max-w-md bg-white border-4 border-brand-yellow rounded-5xl p-8 shadow-card">
         <div className="text-center mb-6">
-          <img
+          <Image
             src="/logo.png"
+            width={80}
+            height={80}
             alt="The Little Master's Play Way School"
             className="w-20 h-20 mx-auto object-contain drop-shadow-md mb-2"
           />
-          <h1 className="text-2xl md:text-3xl font-bubble text-brand-brown">
-            School Administration
-          </h1>
-          <p className="text-stone-500 text-xs font-semibold mt-1">
-            Sign in to manage admissions, gallery, notices & settings
-          </p>
+          <h1 className="text-2xl md:text-3xl font-bubble text-brand-brown">{title}</h1>
         </div>
+        {children}
+      </div>
+    </div>
+  );
+}
 
-        {errorMsg && (
-          <div className="mb-4 p-3 rounded-2xl bg-red-50 border border-red-200 text-brand-red text-xs font-semibold">
-            {errorMsg}
-          </div>
-        )}
+export function StaffAuthMessage({ error, message }: { error?: string; message?: string }) {
+  if (error) {
+    return <p role="alert" className="mb-4 p-3 rounded-2xl bg-red-50 border border-red-200 text-brand-red text-xs font-semibold">{error}</p>;
+  }
+  if (message) {
+    return <p role="status" className="mb-4 p-3 rounded-2xl bg-brand-cream text-brand-brown text-xs font-semibold">{message}</p>;
+  }
+  return null;
+}
 
-        <form onSubmit={handleLogin} className="space-y-4">
+const statusMessages = {
+  'access-denied': { error: 'This account does not have active staff access.' },
+  'recovery-expired': { error: 'The password reset link is invalid or expired. Request a new link below.' },
+  'password-updated': { message: 'Password updated. Sign in with your new password.' },
+  'unavailable': { error: 'Staff access is temporarily unavailable. Try again shortly.' },
+};
+
+interface AdminLoginProps {
+  configured: boolean;
+  demo?: boolean;
+  denied?: boolean;
+  status?: string;
+}
+
+export function AdminLogin({ configured, demo = false, denied = false, status }: AdminLoginProps) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [state, action, pending] = useActionState(authenticate, {});
+  const initialMessage = status && Object.prototype.hasOwnProperty.call(statusMessages, status)
+    ? statusMessages[status as keyof typeof statusMessages]
+    : {};
+
+  return (
+    <StaffAuthCard title="School Administration">
+      <p className="text-stone-500 text-xs font-semibold mb-5 text-center">
+        Sign in to manage admissions, gallery, notices &amp; settings
+      </p>
+      <StaffAuthMessage {...initialMessage} {...(denied && statusMessages['access-denied'])} {...state} />
+      {!configured && !demo ? (
+        <StaffAuthMessage error="Staff sign-in is temporarily unavailable." />
+      ) : (
+        <form action={action} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown mb-1">
+            <label htmlFor="staff-email" className="block text-xs font-bold uppercase tracking-wider text-brand-brown mb-1">
               Admin Email
             </label>
             <div className="relative">
-              <Mail className="absolute left-3.5 top-3 w-4 h-4 text-stone-400" />
+              <Mail aria-hidden="true" className="absolute left-3.5 top-3 w-4 h-4 text-stone-400" />
               <input
+                id="staff-email"
+                name="email"
+                autoComplete="username"
                 type="email"
                 required
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@thelittlemasters.edu.in"
+                onChange={(event) => setEmail(event.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-brand-cream border border-brand-orange/30 focus:border-brand-orange text-sm font-medium outline-none"
               />
             </div>
           </div>
-
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown mb-1">
+            <label htmlFor="staff-password" className="block text-xs font-bold uppercase tracking-wider text-brand-brown mb-1">
               Password
             </label>
             <div className="relative">
-              <Lock className="absolute left-3.5 top-3 w-4 h-4 text-stone-400" />
+              <Lock aria-hidden="true" className="absolute left-3.5 top-3 w-4 h-4 text-stone-400" />
               <input
+                id="staff-password"
+                name="password"
+                autoComplete="current-password"
                 type="password"
                 required
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                onChange={(event) => setPassword(event.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-brand-cream border border-brand-orange/30 focus:border-brand-orange text-sm font-medium outline-none"
               />
             </div>
           </div>
-
-          {isSupabaseConfigured() && (
+          <button type="submit" disabled={pending} className="w-full py-3.5 rounded-2xl bg-brand-orange hover:bg-brand-deepOrange text-white font-bubble text-base font-bold shadow-playful-orange transition-all cursor-pointer mt-2">
+            {pending ? 'Please wait…' : 'Enter Administration Portal'}
+          </button>
+          {configured && (
             <div className="text-right">
-              <button
-                type="button"
-                onClick={handleForgotPassword}
-                className="text-xs font-semibold text-brand-blue hover:underline"
-              >
+              <button type="submit" name="intent" value="recover" formNoValidate disabled={pending} className="text-xs font-semibold text-brand-blue hover:underline">
                 Forgot password?
               </button>
             </div>
           )}
-
-          <button
-            type="submit"
-            disabled={loading || isLocked}
-            className="w-full py-3.5 rounded-2xl bg-brand-orange hover:bg-brand-deepOrange text-white font-bubble text-base font-bold shadow-playful-orange hover:scale-102 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer mt-2"
-          >
-            {loading ? <span>Signing In...</span> : <span>Enter Administration Portal</span>}
-          </button>
         </form>
-
-        {/* Demo Fast Login Helper */}
-        <div className="mt-6 pt-5 border-t border-brand-cream text-center space-y-2">
-          <p className="text-xs text-stone-500 font-medium">Demo or Evaluation Login:</p>
+      )}
+      {demo && process.env.NODE_ENV === 'development' && (
+        <div className="mt-6 pt-5 border-t border-brand-cream text-center">
           <button
             type="button"
-            onClick={fillDemoCredentials}
-            className="px-4 py-1.5 rounded-full bg-brand-peach/80 hover:bg-brand-yellow/50 text-brand-deepOrange font-bubble text-xs font-bold border border-brand-orange/30 transition-all cursor-pointer"
+            onClick={() => {
+              setEmail('admin@thelittlemasters.edu.in');
+              setPassword('playway123');
+            }}
+            className="px-4 py-1.5 rounded-full bg-brand-peach/80 hover:bg-brand-yellow/50 text-brand-deepOrange font-bubble text-xs font-bold border border-brand-orange/30 transition-all"
           >
-            ⚡ Auto-fill Default Demo Credentials
+            Fill local demo credentials
           </button>
-          <p className="text-[11px] text-stone-400">
-            Email: <code className="bg-brand-cream px-1 py-0.5 rounded">admin@thelittlemasters.edu.in</code> | Pass: <code className="bg-brand-cream px-1 py-0.5 rounded">playway123</code>
-          </p>
         </div>
-      </div>
-    </div>
+      )}
+      {denied && (
+        <form action={signOut} className="mt-4 text-center">
+          <button className="text-xs font-semibold text-brand-blue hover:underline">Sign out</button>
+        </form>
+      )}
+    </StaffAuthCard>
   );
-};
+}

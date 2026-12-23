@@ -14,17 +14,19 @@ INSERT INTO public.school_settings (
     address,
     timings,
     google_maps_url,
+    instagram_url,
     is_admission_open
 ) VALUES (
     'The Little Master''s Play Way School',
     'Little Steps, Big Dreams!',
     '2027-28',
-    '+91 98765 43210',
-    '+91 98765 43210',
-    'admissions@thelittlemasters.edu.in',
-    'Near Children''s Park, Sector 4, Playway Enclave',
+    '',
+    '',
+    '',
+    'Sainik Nagar, Uttam Nagar, New Delhi',
     'Monday - Friday: 9:00 AM - 12:30 PM (Playgroup & Nursery) | 9:00 AM - 1:30 PM (LKG & UKG)',
-    'https://maps.google.com',
+    '',
+    'https://www.instagram.com/the_little_masters_play_school/',
     true
 ) ON CONFLICT DO NOTHING;
 
@@ -107,7 +109,7 @@ ON CONFLICT DO NOTHING;
 -- 5. Dynamic Page Content Blocks
 INSERT INTO public.page_content (section_key, title, subtitle, body_text)
 VALUES
-('home_hero', 'Little Steps, Big Dreams!', 'Every little mind has a big world waiting to be discovered.', 'Welcome to The Little Master''s Play Way School, where every day is an adventure filled with laughter, curiosity, colors, and the magic of early learning.'),
+('home_hero', 'Little Steps, Big Dreams!', 'At The Little Master’s Play Way School, children learn through stories, art and play, from Playgroup to UKG.', ''),
 ('home_welcome', 'Welcome to The Little Master''s Play Way School', 'A warm, nurturing second home for your child', 'At The Little Master''s Play Way School, we believe childhood is a sacred season of wonder. Our play-centric curriculum inspires children to ask questions, explore colors, embrace friendships, and build a lifelong love for learning in a safe, affectionate, and stimulating environment.'),
 ('principals_message', 'Message from the Principal', 'Nurturing little minds with love, care, and curiosity', 'Welcome to our vibrant learning family. Every child who walks through our doors brings a unique spark of creativity and wonder. Our dedicated educators nurture this spark through warm encouragement, joyful discovery, and play-based learning.')
 ON CONFLICT (section_key) DO NOTHING;

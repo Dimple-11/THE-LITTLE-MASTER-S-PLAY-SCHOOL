@@ -1,27 +1,15 @@
 import React from 'react';
-import { Users, Image as ImageIcon, Calendar, Bell, Sparkles, ArrowRight, CheckCircle2, Clock } from 'lucide-react';
-import { AdmissionEnquiry, SchoolEvent, Announcement, GalleryItem } from '@/types';
+import { Users, Image as ImageIcon, Calendar, Bell, ArrowRight } from 'lucide-react';
+import type { SchoolOverview } from '@/services/queries';
 
-interface OverviewModuleProps {
-  enquiries: AdmissionEnquiry[];
-  events: SchoolEvent[];
-  announcements: Announcement[];
-  galleryItems: GalleryItem[];
+interface OverviewModuleProps extends SchoolOverview {
   onNavigateTab: (tab: string) => void;
 }
 
 export const OverviewModule: React.FC<OverviewModuleProps> = ({
-  enquiries,
-  events,
-  announcements,
-  galleryItems,
-  onNavigateTab,
+  enquiries, total, newEnquiriesCount, publishedPhotosCount, upcomingEventsCount,
+  publishedAnnouncementsCount, onNavigateTab,
 }) => {
-  const newEnquiriesCount = enquiries.filter((e) => e.status === 'new').length;
-  const publishedPhotosCount = galleryItems.filter((g) => g.is_published).length;
-  const upcomingEventsCount = events.filter((e) => e.is_published).length;
-  const publishedAnnouncementsCount = announcements.filter((a) => a.is_published).length;
-
   return (
     <div className="space-y-8">
       {/* Top Welcome Card */}
@@ -62,7 +50,7 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({
               </span>
             )}
           </div>
-          <div className="text-3xl font-bubble text-brand-brown font-bold">{enquiries.length}</div>
+          <div className="text-3xl font-bubble text-brand-brown font-bold">{total}</div>
           <div className="text-xs text-stone-500 font-semibold mt-1">Total Enquiries</div>
         </div>
 
@@ -89,7 +77,7 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({
             </div>
           </div>
           <div className="text-3xl font-bubble text-brand-brown font-bold">{upcomingEventsCount}</div>
-          <div className="text-xs text-stone-500 font-semibold mt-1">Active Events</div>
+          <div className="text-xs text-stone-500 font-semibold mt-1">Upcoming Events</div>
         </div>
 
         <div
@@ -110,7 +98,7 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({
       <div className="bg-white rounded-4xl p-6 md:p-8 border-2 border-brand-yellow shadow-card space-y-4">
         <div className="flex items-center justify-between border-b border-brand-cream pb-4">
           <div>
-            <h2 className="text-xl font-bubble text-brand-brown">Recent Admission Enquiries</h2>
+            <h2 className="text-xl font-bubble text-brand-brown">Recent Enquiries</h2>
             <p className="text-xs text-stone-500">Parents who submitted an enquiry form online</p>
           </div>
           <button
@@ -139,7 +127,7 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({
                     <span className="text-xs text-stone-500">({enq.reference_id})</span>
                   </div>
                   <div className="text-xs text-stone-600 mt-0.5">
-                    Phone: <span className="font-semibold">{enq.phone}</span> | Class: <span className="font-semibold text-brand-deepOrange">{enq.interested_class}</span>
+                    Phone: <span className="font-semibold">{enq.phone}</span> | Class: <span className="font-semibold text-brand-deepOrange">{enq.interested_class ?? 'General enquiry'}</span>
                   </div>
                 </div>
 

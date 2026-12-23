@@ -1,9 +1,10 @@
+import { useStaffWrite } from './useStaffWrite';
 import React, { useState, useEffect } from 'react';
-import { FileEdit, Save, Check, Sparkles } from 'lucide-react';
+import { Save, Check } from 'lucide-react';
 import { DataStore } from '@/services/store';
-import { PageContent } from '@/types';
 
 export const ContentModule: React.FC = () => {
+  const { save, warning } = useStaffWrite();
   const [heroTitle, setHeroTitle] = useState('');
   const [heroSubtitle, setHeroSubtitle] = useState('');
   const [heroBody, setHeroBody] = useState('');
@@ -19,6 +20,7 @@ export const ContentModule: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState(false);
 
+  const [loading, setLoading] = useState<'loading' | 'ready' | 'error'>('loading');
   useEffect(() => {
     const load = async () => {
       const [h, w, p, u] = await Promise.all([
@@ -39,34 +41,19 @@ export const ContentModule: React.FC = () => {
       setPrincipalBody(p.body_text || '');
       setUniformBody(u.body_text || '');
     };
-    load();
+    load().then(() => setLoading('ready')).catch(() => setLoading('error'));
   }, []);
 
   const handleSaveAll = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
     try {
-      await Promise.all([
-        DataStore.updatePageContent('home_hero', {
-          title: heroTitle,
-          subtitle: heroSubtitle,
-          body_text: heroBody,
-        }),
-        DataStore.updatePageContent('home_welcome', {
-          title: welcomeTitle,
-          subtitle: welcomeSubtitle,
-          body_text: welcomeBody,
-        }),
-        DataStore.updatePageContent('principals_message', {
-          title: principalTitle,
-          body_text: principalBody,
-        }),
-        DataStore.updatePageContent('uniform_info', {
-          section_key: 'uniform_info',
-          title: 'School Uniform',
-          body_text: uniformBody,
-        }),
-      ]);
+      if (!(await save(() => DataStore.updatePageContent([
+        { section_key: 'home_hero', title: heroTitle, subtitle: heroSubtitle, body_text: heroBody },
+        { section_key: 'home_welcome', title: welcomeTitle, subtitle: welcomeSubtitle, body_text: welcomeBody },
+        { section_key: 'principals_message', title: principalTitle, body_text: principalBody },
+        { section_key: 'uniform_info', title: 'School Uniform', body_text: uniformBody },
+      ])))) return;
       setSavedMsg(true);
       setTimeout(() => setSavedMsg(false), 2500);
     } finally {
@@ -74,8 +61,12 @@ export const ContentModule: React.FC = () => {
     }
   };
 
+  if (loading === 'error') return <p role="alert">Could not load school content. Refresh to try again.</p>;
+  if (loading === 'loading') return <p role="status">Loading school content…</p>;
+
   return (
     <div className="space-y-6">
+      {warning}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bubble text-brand-brown">Website Content (CMS)</h1>

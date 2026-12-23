@@ -1,294 +1,132 @@
-import React, { useState } from 'react';
-import { Upload, Plus, Trash2, Eye, EyeOff, Image as ImageIcon, Sparkles, Check } from 'lucide-react';
-import { GalleryItem, GalleryCategory } from '@/types';
-import { DataStore } from '@/services/store';
+'use client';
+
+import Image from 'next/image';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import type { StaffRole } from '../access';
+import type { GalleryCategory } from '@/types';
+import { isLocalStaffDemo } from '@/lib/supabase/config';
+import { changeMedia, listMedia, uploadPhoto, type MediaItem } from '@/services/media';
 
 interface GalleryModuleProps {
-  items: GalleryItem[];
   categories: GalleryCategory[];
+  role: StaffRole;
   onRefresh: () => void;
 }
 
-export const GalleryModule: React.FC<GalleryModuleProps> = ({ items, categories, onRefresh }) => {
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [title, setTitle] = useState('');
-  const [caption, setCaption] = useState('');
-  const [altText, setAltText] = useState('');
-  const [categorySlug, setCategorySlug] = useState('classrooms');
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
+const field = 'block w-full border border-stone-300 rounded-xl bg-white p-2 mt-1 font-medium';
+const button = 'rounded-full px-4 py-2 bg-brand-brown text-white font-semibold disabled:opacity-50';
 
-  // File to base64 handler
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
-    const maxSizeBytes = 5 * 1024 * 1024;
-    if (!allowedTypes.includes(file.type)) {
-      alert('Please select an image file (PNG, JPG, WebP, GIF).');
-      return;
-    }
-    if (file.size > maxSizeBytes) {
-      alert('Image must be 5MB or smaller.');
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      setImagePreview(event.target?.result as string);
-      if (!altText) setAltText(file.name.replace(/\.[^/.]+$/, ''));
-      if (!title) setTitle(file.name.replace(/\.[^/.]+$/, ''));
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleUpload = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!imagePreview || !title) return;
-
-    setIsUploading(true);
+export function GalleryModule({ categories, role, onRefresh }: GalleryModuleProps) {
+  const [items, setItems] = useState<MediaItem[]>([]);
+  const [phase, setPhase] = useState('');
+  const [failure, setFailure] = useState('');
+  const [loading, setLoading] = useState(true);
+  const demo = isLocalStaffDemo();
+  const available = categories.filter(c => c.is_active && c.slug !== 'all');
+  const busy = !!phase || loading;
+  const refresh = useCallback(async () => {
+    setLoading(true);
     try {
-      await DataStore.addGalleryItem({
-        category_slug: categorySlug,
-        title: title.trim(),
-        caption: caption.trim() || undefined,
-        alt_text: altText.trim() || title.trim(),
-        image_url: imagePreview,
-        is_published: true,
-        display_order: items.length + 1,
-      });
-
-      // Reset
-      setTitle('');
-      setCaption('');
-      setAltText('');
-      setImagePreview(null);
-      setShowAddForm(false);
-      onRefresh();
+      if (!demo) setItems(await listMedia());
+    } catch {
+      setFailure('Could not load the review list. Refresh to try again.');
     } finally {
-      setIsUploading(false);
+      setLoading(false);
     }
-  };
+  }, [demo]);
 
-  const handleTogglePublish = async (item: GalleryItem) => {
-    await DataStore.updateGalleryItem(item.id, { is_published: !item.is_published });
-    onRefresh();
-  };
+  useEffect(() => {
+    const timer = window.setTimeout(() => void refresh(), 0);
+    return () => window.clearTimeout(timer);
+  }, [refresh]);
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm('Delete this photograph from the school gallery?')) {
-      await DataStore.deleteGalleryItem(id);
+  async function run(operation: () => Promise<void>) {
+    if (busy || demo) return;
+    setFailure('');
+    setPhase('Saving…');
+    try {
+      await operation();
       onRefresh();
+    } catch (error) {
+      setFailure(error instanceof Error && error.message.startsWith('Choose a JPEG') ? error.message :
+        'Could not confirm this change. Check the file, your permissions and the latest status below before retrying.');
+    } finally {
+      await refresh();
+      setPhase('');
     }
-  };
+  }
+
+  function upload(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    void run(async () => {
+      await uploadPhoto(fields, setPhase);
+      form.reset();
+    });
+  }
+
+  function act(item: MediaItem, action: 'publish' | 'withdraw' | 'finalize') {
+    if (action === 'publish' && !window.confirm('Have you checked permission for public website use and reviewed the photo? Publish now?')) return;
+    if (action === 'withdraw' && !window.confirm('Withdraw this photo everywhere and request removal of its files?')) return;
+    void run(async () => { await changeMedia(action, item.media_id); });
+  }
 
   return (
     <div className="space-y-6">
-      {/* Module Title */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bubble text-brand-brown">Media & Photo Gallery</h1>
-          <p className="text-stone-500 text-sm">
-            Upload and manage verified real school photographs
-          </p>
-        </div>
-
-        <button
-          onClick={() => setShowAddForm(!showAddForm)}
-          className="px-5 py-2.5 rounded-full bg-brand-orange hover:bg-brand-deepOrange text-white font-bubble text-sm font-bold shadow-playful-orange hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Upload New Photograph</span>
-        </button>
+      <h1 className="text-3xl font-bubble text-brand-brown">School gallery</h1>
+      <p>Photos stay private until an owner reviews and publishes them. Leave names and personal information out of descriptions.</p>
+      {demo && <p role="status">Uploads are disabled in the development preview.</p>}
+      {!available.length && <p role="status">Set up an active gallery category before uploading.</p>}
+      <form onSubmit={upload} className="bg-white p-6 border-2 border-brand-yellow rounded-3xl">
+        <fieldset disabled={busy || demo || !available.length} className="grid sm:grid-cols-2 gap-4 text-sm font-semibold">
+          <label className="sm:col-span-2">Photo · JPEG, PNG or WebP up to 5 MB
+            <input className={field} required type="file" name="file" accept="image/jpeg,image/png,image/webp" />
+          </label>
+          <label>Title<input className={field} name="title" required maxLength={48} /></label>
+          <label>Category<select className={field} name="category_slug" required>
+            {available.map(c => <option key={c.id} value={c.slug}>{c.name}</option>)}
+          </select></label>
+          <label>Alt text<input className={field} name="alt_text" required maxLength={200} /></label>
+          <label>Caption (optional)<input className={field} name="caption" maxLength={110} /></label>
+          <label>Source (private)<input className={field} name="source" required maxLength={200} /></label>
+          <label>Permission reference (private)<input className={field} name="permission_reference" required maxLength={120} /></label>
+          <label>Focus from left (%)<input className={field} name="focal_x" type="number" required min="0" max="100" defaultValue="50" /></label>
+          <label>Focus from top (%)<input className={field} name="focal_y" type="number" required min="0" max="100" defaultValue="50" /></label>
+          <label>Homepage order (optional)<input className={field} name="featured_order" type="number" min="1" max="6" /></label>
+          <button className={button + ' self-end'} type="submit">Upload for review</button>
+        </fieldset>
+      </form>
+      {failure && <p role="alert" className="text-red-800">{failure}</p>}
+      <div className="flex gap-4 items-center">
+        <h2 className="text-xl font-bubble">Photo review</h2>
+        <button className="underline" disabled={busy} onClick={() => { setFailure(''); void refresh(); }}>Refresh previews</button>
       </div>
-
-      {/* Upload Drawer / Modal */}
-      {showAddForm && (
-        <form
-          onSubmit={handleUpload}
-          className="bg-white rounded-4xl p-6 md:p-8 border-3 border-brand-orange shadow-card space-y-4"
-        >
-          <h3 className="text-xl font-bubble text-brand-brown">Add Photo to Gallery</h3>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-            {/* Image Picker */}
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown mb-2">
-                Select Photo File (JPG, PNG, WebP) *
-              </label>
-              <div className="border-2 border-dashed border-brand-orange/40 rounded-3xl p-6 text-center bg-brand-cream/40 hover:bg-brand-cream transition-colors relative">
-                {imagePreview ? (
-                  <div className="space-y-3">
-                    <img
-                      src={imagePreview}
-                      alt="Preview"
-                      className="max-h-48 mx-auto rounded-2xl object-contain shadow-sm"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setImagePreview(null)}
-                      className="text-xs text-brand-red font-bold underline"
-                    >
-                      Choose Different Photo
-                    </button>
-                  </div>
-                ) : (
-                  <div>
-                    <Upload className="w-10 h-10 text-brand-orange mx-auto mb-2" />
-                    <p className="text-xs font-bold text-stone-700">Click to choose image file</p>
-                    <p className="text-[11px] text-stone-400 mt-1">Recommended size: under 5MB</p>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      required
-                      onChange={handleFileChange}
-                      className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                    />
-                  </div>
-                )}
-              </div>
+      <p role="status">{phase || (loading ? 'Loading photos…' : !items.length && !failure ? 'No photos to review.' : '')}</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map(item => (
+          <article key={item.media_id} className="space-y-3 bg-white p-4 rounded-3xl border border-brand-yellow">
+            {item.preview_url && <Image unoptimized src={item.preview_url} width={480} height={360} alt={item.alt_text}
+              className="rounded-xl object-contain w-full h-48" referrerPolicy="no-referrer" />}
+            <h3 className="font-bold">{item.title}</h3>
+            <p className="text-sm">{item.alt_text}</p>
+            {item.caption && <p className="text-sm">{item.caption}</p>}
+            {item.source && <p className="text-xs break-words">Source · {item.source}</p>}
+            {item.permission_reference && <p className="text-xs break-words">Permission · {item.permission_reference}</p>}
+            {item.featured_order != null && <p className="text-xs">Homepage position {item.featured_order}</p>}
+            <p className="capitalize">{item.state} {item.removal_status && ' · Removal ' + item.removal_status}</p>
+            <div className="flex gap-3 flex-wrap">
+              {item.state === 'draft' && <button disabled={busy} className={button} onClick={() => act(item, 'finalize')}>Retry file check</button>}
+              {role === 'owner' && (item.state === 'review' || item.state === 'publishing') &&
+                <button disabled={busy || !item.preview_url} className={button} onClick={() => act(item, 'publish')}>
+                  {item.state === 'review' ? 'Publish' : 'Retry publish'}
+                </button>}
+              {role === 'owner' && !['withdrawn', 'rejected'].includes(item.state) &&
+                <button disabled={busy} className="text-red-800 font-bold" onClick={() => act(item, 'withdraw')}>Withdraw</button>}
             </div>
-
-            {/* Metadata Fields */}
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown mb-1">
-                  Photo Title *
-                </label>
-                <input
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Children Painting Rainbows"
-                  className="w-full px-4 py-2 rounded-2xl bg-brand-cream border border-brand-orange/30 text-xs font-semibold outline-none focus:border-brand-orange"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown mb-1">
-                  Category *
-                </label>
-                <select
-                  value={categorySlug}
-                  onChange={(e) => setCategorySlug(e.target.value)}
-                  className="w-full px-4 py-2 rounded-2xl bg-brand-cream border border-brand-orange/30 text-xs font-bold text-stone-700 outline-none cursor-pointer"
-                >
-                  <option value="classrooms">Classrooms & Spaces</option>
-                  <option value="activities">Creative Activities</option>
-                  <option value="celebrations">Celebrations & Festivals</option>
-                  <option value="sports">Sports & Play</option>
-                  <option value="school-moments">School Moments</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown mb-1">
-                  Short Caption (Optional)
-                </label>
-                <input
-                  value={caption}
-                  onChange={(e) => setCaption(e.target.value)}
-                  placeholder="e.g. Nursery morning sensory art circle"
-                  className="w-full px-4 py-2 rounded-2xl bg-brand-cream border border-brand-orange/30 text-xs font-semibold outline-none focus:border-brand-orange"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown mb-1">
-                  Alt Text (For accessibility)
-                </label>
-                <input
-                  value={altText}
-                  onChange={(e) => setAltText(e.target.value)}
-                  placeholder="e.g. Preschoolers sharing crayons around art table"
-                  className="w-full px-4 py-2 rounded-2xl bg-brand-cream border border-brand-orange/30 text-xs font-semibold outline-none focus:border-brand-orange"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-brand-cream">
-            <button
-              type="button"
-              onClick={() => setShowAddForm(false)}
-              className="px-5 py-2 rounded-full text-xs font-bold text-stone-500 hover:text-brand-brown"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isUploading || !imagePreview}
-              className="px-6 py-2.5 rounded-full bg-brand-orange text-white font-bubble text-xs font-bold shadow-playful-orange hover:bg-brand-deepOrange disabled:opacity-50"
-            >
-              {isUploading ? 'Uploading...' : 'Save & Publish Photo'}
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* Gallery Items Grid */}
-      <div className="bg-white rounded-4xl p-6 md:p-8 border-2 border-brand-yellow shadow-card">
-        <h3 className="font-bubble text-xl text-brand-brown mb-4">
-          All Gallery Photographs ({items.length})
-        </h3>
-
-        {items.length === 0 ? (
-          <div className="text-center py-12 text-stone-500 text-sm border-2 border-dashed border-brand-orange/30 rounded-3xl p-8">
-            <ImageIcon className="w-12 h-12 text-brand-orange mx-auto mb-2 opacity-60" />
-            <p className="font-bold text-brand-brown">No school photographs uploaded yet.</p>
-            <p className="text-xs text-stone-400 mt-1 max-w-sm mx-auto">
-              Click "Upload New Photograph" above to add real pictures of students, celebrations, and classrooms.
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {items.map((item) => (
-              <div
-                key={item.id}
-                className="bg-brand-cream rounded-3xl overflow-hidden border border-brand-orange/20 shadow-sm flex flex-col justify-between"
-              >
-                <div className="aspect-square bg-white relative overflow-hidden">
-                  <img src={item.image_url} alt={item.alt_text} className="w-full h-full object-cover" />
-                  {!item.is_published && (
-                    <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-stone-800/80 text-white text-[10px] font-bold">
-                      Unpublished
-                    </span>
-                  )}
-                </div>
-
-                <div className="p-3">
-                  <h4 className="font-bubble text-sm font-bold text-brand-brown truncate">{item.title}</h4>
-                  <span className="text-[10px] uppercase font-bold text-brand-deepOrange block">
-                    {item.category_slug}
-                  </span>
-
-                  <div className="flex items-center justify-between pt-2 mt-2 border-t border-brand-yellow/30 text-xs">
-                    <button
-                      onClick={() => handleTogglePublish(item)}
-                      className={`flex items-center gap-1 font-bold ${
-                        item.is_published ? 'text-brand-green' : 'text-stone-400'
-                      }`}
-                      title={item.is_published ? 'Unpublish from website' : 'Publish to website'}
-                    >
-                      {item.is_published ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                      <span>{item.is_published ? 'Live' : 'Hidden'}</span>
-                    </button>
-
-                    <button
-                      onClick={() => handleDelete(item.id)}
-                      className="text-stone-400 hover:text-brand-red p-1"
-                      title="Delete photograph"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+          </article>
+        ))}
       </div>
     </div>
   );
-};
+}

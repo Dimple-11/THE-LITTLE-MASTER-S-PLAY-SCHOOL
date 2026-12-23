@@ -1,32 +1,65 @@
-import React, { useState } from 'react';
-import { Search, Filter, Trash2, CheckCircle, Clock, Phone, Mail, User, Calendar, MessageSquare, AlertCircle } from 'lucide-react';
-import { AdmissionEnquiry, AdmissionStatus } from '@/types';
+import { useStaffWrite } from './useStaffWrite';
+import type { StaffRole } from '../access';
+import React, { useEffect, useState } from 'react';
+import { Search } from 'lucide-react';
+import { StaffEnquiry, AdmissionStatus } from '@/types';
 import { DataStore } from '@/services/store';
 
 interface AdmissionsModuleProps {
-  enquiries: AdmissionEnquiry[];
+  role: StaffRole;
+  enquiries: StaffEnquiry[];
   onRefresh: () => void;
 }
 
-export const AdmissionsModule: React.FC<AdmissionsModuleProps> = ({ enquiries, onRefresh }) => {
+function schoolTime(value?: string | null) {
+  if (!value) return '';
+  const time = new Date(value);
+  return time.toLocaleString('sv-SE', { timeZone: 'Asia/Kolkata' }).slice(0, 16).replace(' ', 'T');
+}
+
+function DeliveryStatus({ id }: { id: string }) {
+  const [messages, setMessages] = useState<{ purpose: string; state: string }[]>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    DataStore.getDeliveryStatus(id).then(setMessages).catch(() => setFailed(true));
+  }, [id]);
+  if (failed) return <p role="alert">Email status unavailable.</p>;
+  return messages?.map(({ purpose, state }) => (
+    <p key={purpose} className="text-xs font-bold">
+      {purpose === 'parent_receipt' ? 'Parent receipt' : 'School alert'} · {state.replace('_', ' ')}
+    </p>
+  ));
+}
+
+export const AdmissionsModule: React.FC<AdmissionsModuleProps> = ({ role, enquiries, onRefresh }) => {
+  const { save, warning } = useStaffWrite();
   const [searchTerm, setSearchTerm] = useState('');
   const [classFilter, setClassFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [selectedEnquiry, setSelectedEnquiry] = useState<AdmissionEnquiry | null>(null);
+  const [selectedEnquiry, setSelectedEnquiry] = useState<StaffEnquiry | null>(null);
+  const [followUp, setFollowUp] = useState('');
+  const [notesSaved, setNotesSaved] = useState(false);
   const [notesDraft, setNotesDraft] = useState('');
+
+  const [staff, setStaff] = useState<{ id: string; full_name: string }[]>([]);
+  const [staffError, setStaffError] = useState(false);
+
+  useEffect(() => {
+    if (role === 'owner') DataStore.getAssignees().then(setStaff).catch(() => setStaffError(true));
+  }, [role]);
 
   const filtered = enquiries.filter((item) => {
     const matchesSearch =
       item.parent_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.phone.includes(searchTerm) ||
       item.reference_id.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesClass = classFilter === 'all' || item.interested_class === classFilter;
+    const matchesClass = classFilter === 'all' || (item.interested_class ?? 'contact') === classFilter;
     const matchesStatus = statusFilter === 'all' || item.status === statusFilter;
     return matchesSearch && matchesClass && matchesStatus;
   });
 
   const handleStatusChange = async (id: string, newStatus: AdmissionStatus) => {
-    await DataStore.updateAdmissionEnquiry(id, { status: newStatus });
+    if (!(await save(() => DataStore.updateAdmissionEnquiry(id, { status: newStatus })))) return;
     onRefresh();
     if (selectedEnquiry && selectedEnquiry.id === id) {
       setSelectedEnquiry({ ...selectedEnquiry, status: newStatus });
@@ -35,27 +68,32 @@ export const AdmissionsModule: React.FC<AdmissionsModuleProps> = ({ enquiries, o
 
   const handleSaveNotes = async () => {
     if (!selectedEnquiry) return;
-    await DataStore.updateAdmissionEnquiry(selectedEnquiry.id, { internal_notes: notesDraft });
+    const changes = {
+      internal_notes: notesDraft,
+      next_follow_up_at: followUp ? new Date(followUp + '+05:30').toISOString() : null,
+    };
+    if (!(await save(() => DataStore.updateAdmissionEnquiry(selectedEnquiry.id, changes)))) return;
+    setNotesSaved(true);
     onRefresh();
-    setSelectedEnquiry({ ...selectedEnquiry, internal_notes: notesDraft });
+    setSelectedEnquiry({ ...selectedEnquiry, ...changes });
   };
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm('Are you sure you want to delete this enquiry? This action cannot be undone.')) {
-      await DataStore.deleteAdmissionEnquiry(id);
-      setSelectedEnquiry(null);
-      onRefresh();
-    }
+  const assign = async (enquiry: StaffEnquiry, id: string) => {
+    const assigned_to = id || null;
+    if (!(await save(() => DataStore.updateAdmissionEnquiry(enquiry.id, { assigned_to })))) return;
+    setSelectedEnquiry({ ...enquiry, assigned_to });
+    onRefresh();
   };
 
   return (
     <div className="space-y-6">
+      {!selectedEnquiry && warning}
       {/* Module Title */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bubble text-brand-brown">Admission Enquiries</h1>
+          <h1 className="text-3xl font-bubble text-brand-brown">School Enquiries</h1>
           <p className="text-stone-500 text-sm">
-            View, track, and update prospective student applications
+            Track admissions and general messages from families
           </p>
         </div>
       </div>
@@ -78,7 +116,8 @@ export const AdmissionsModule: React.FC<AdmissionsModuleProps> = ({ enquiries, o
             onChange={(e) => setClassFilter(e.target.value)}
             className="px-3 py-2 rounded-2xl bg-brand-cream border border-brand-orange/30 text-xs font-bold text-stone-700 outline-none cursor-pointer"
           >
-            <option value="all">All Classes</option>
+            <option value="all">All enquiries</option>
+            <option value="contact">General messages</option>
             <option value="Playgroup">Playgroup</option>
             <option value="Nursery">Nursery</option>
             <option value="LKG">LKG</option>
@@ -127,6 +166,9 @@ export const AdmissionsModule: React.FC<AdmissionsModuleProps> = ({ enquiries, o
                     </td>
                     <td className="py-3 px-4 font-bold text-brand-brown">
                       {enq.parent_name}
+                      {enq.next_follow_up_at && (
+                        <span className="block text-xs text-stone-600">Follow up {schoolTime(enq.next_follow_up_at).replace('T', ' ')} IST</span>
+                      )}
                       {enq.child_name && (
                         <span className="block text-[11px] text-stone-400 font-normal">
                           Child: {enq.child_name}
@@ -139,12 +181,12 @@ export const AdmissionsModule: React.FC<AdmissionsModuleProps> = ({ enquiries, o
                     </td>
                     <td className="py-3 px-4">
                       <span className="px-2.5 py-1 rounded-full bg-brand-cream border border-brand-orange/30 font-bold text-brand-deepOrange">
-                        {enq.interested_class}
+                        {enq.interested_class ?? 'General message'}
                       </span>
                     </td>
                     <td className="py-3 px-4">
                       <select
-                        value={enq.status}
+                        aria-label={`Status for ${enq.reference_id}`} value={enq.status}
                         onChange={(e) => handleStatusChange(enq.id, e.target.value as AdmissionStatus)}
                         className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase cursor-pointer border ${
                           enq.status === 'new'
@@ -167,18 +209,13 @@ export const AdmissionsModule: React.FC<AdmissionsModuleProps> = ({ enquiries, o
                       <button
                         onClick={() => {
                           setSelectedEnquiry(enq);
+                          setNotesSaved(false);
+                          setFollowUp(schoolTime(enq.next_follow_up_at));
                           setNotesDraft(enq.internal_notes || '');
                         }}
                         className="px-3 py-1 rounded-xl bg-brand-cream hover:bg-brand-yellow/40 border border-brand-orange/30 font-bold text-brand-brown"
                       >
                         Details
-                      </button>
-                      <button
-                        onClick={() => handleDelete(enq.id)}
-                        className="p-1.5 rounded-xl text-stone-400 hover:text-brand-red hover:bg-red-50 transition-colors"
-                        title="Delete Enquiry"
-                      >
-                        <Trash2 className="w-4 h-4" />
                       </button>
                     </td>
                   </tr>
@@ -192,7 +229,7 @@ export const AdmissionsModule: React.FC<AdmissionsModuleProps> = ({ enquiries, o
       {/* Detail Modal */}
       {selectedEnquiry && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-4xl max-w-lg w-full p-6 md:p-8 border-4 border-brand-yellow shadow-2xl space-y-4">
+          <div className="bg-white rounded-4xl max-w-lg max-h-[90dvh] overflow-y-auto w-full p-6 md:p-8 border-4 border-brand-yellow shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-brand-cream pb-3">
               <div>
                 <span className="text-xs font-bold text-brand-deepOrange uppercase">
@@ -230,15 +267,31 @@ export const AdmissionsModule: React.FC<AdmissionsModuleProps> = ({ enquiries, o
               <div>
                 <span className="text-stone-400 block font-bold">Age Group:</span>
                 <span className="text-sm font-semibold text-brand-brown">
-                  {selectedEnquiry.child_age_group}
+                  {selectedEnquiry.child_age_group ?? '—'}
                 </span>
               </div>
             </div>
 
+            {role === 'owner' && <DeliveryStatus key={selectedEnquiry.id} id={selectedEnquiry.id} />}
+            {warning}
+            {role === 'owner' && (staffError ? (
+              <p role="alert">Unable to load staff. Refresh to try again.</p>
+            ) : (
+              <label className="block text-sm font-bold">
+                Assigned admissions coordinator
+                <select className="block w-full rounded-xl border p-2 mt-1"
+                  value={selectedEnquiry.assigned_to ?? ''}
+                  onChange={event => assign(selectedEnquiry, event.target.value)}>
+                  <option value="">Unassigned</option>
+                  {staff.map(person => <option key={person.id} value={person.id}>{person.full_name}</option>)}
+                </select>
+              </label>
+            ))}
+
             {selectedEnquiry.message && (
               <div>
                 <label className="text-xs font-bold uppercase text-stone-400 block mb-1">
-                  Parent's Note:
+                  Family’s message
                 </label>
                 <div className="p-3 rounded-2xl bg-brand-cream text-xs text-stone-700 leading-relaxed font-medium">
                   {selectedEnquiry.message}
@@ -246,14 +299,19 @@ export const AdmissionsModule: React.FC<AdmissionsModuleProps> = ({ enquiries, o
               </div>
             )}
 
+            <label className="block font-bold text-sm">
+              Next follow-up (India time)
+              <input type="datetime-local" value={followUp} className="block rounded-xl border p-2 w-full"
+                onChange={e => { setNotesSaved(false); setFollowUp(e.target.value); }} />
+            </label>
             <div>
-              <label className="text-xs font-bold uppercase text-brand-brown block mb-1">
-                Internal Administrative Notes:
+              <label htmlFor="staff-notes" className="text-xs font-bold uppercase text-brand-brown block mb-1">
+                Internal notes
               </label>
               <textarea
                 rows={3}
-                value={notesDraft}
-                onChange={(e) => setNotesDraft(e.target.value)}
+                id="staff-notes" value={notesDraft}
+                onChange={(e) => { setNotesSaved(false); setNotesDraft(e.target.value); }}
                 placeholder="Add notes e.g., Called on Monday, scheduled campus tour for Saturday..."
                 className="w-full p-3 rounded-2xl bg-brand-cream border border-brand-orange/30 text-xs font-medium outline-none focus:border-brand-orange resize-none"
               />
@@ -261,8 +319,9 @@ export const AdmissionsModule: React.FC<AdmissionsModuleProps> = ({ enquiries, o
                 onClick={handleSaveNotes}
                 className="mt-2 px-4 py-1.5 rounded-full bg-brand-orange text-white text-xs font-bold shadow-playful-orange hover:bg-brand-deepOrange transition-all"
               >
-                Save Notes
+                Save notes and follow-up
               </button>
+              {notesSaved && <span role="status" className="text-sm pl-3">Saved</span>}
             </div>
           </div>
         </div>

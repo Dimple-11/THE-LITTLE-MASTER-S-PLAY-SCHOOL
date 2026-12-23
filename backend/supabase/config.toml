@@ -1,0 +1,32 @@
+project_id = "the-little-masters"
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[auth]
+enable_signup = false
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/callback"]
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[functions.submit-enquiry]
+verify_jwt = false
+
+[functions.dispatch-jobs]
+verify_jwt = false
+
+# Staff functions verify the user with Supabase Auth and enforce staff roles in the handler and SQL.
+[functions.media-sign]
+verify_jwt = false
+[functions.media-finalize]
+verify_jwt = false
+[functions.media-list]
+verify_jwt = false
+[functions.media-publish]
+verify_jwt = false
+[functions.media-withdraw]
+verify_jwt = false

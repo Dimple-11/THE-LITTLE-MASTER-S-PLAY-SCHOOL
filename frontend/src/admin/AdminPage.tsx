@@ -1,195 +1,107 @@
-import React, { useState, useEffect } from 'react';
-import { AdminLayout } from './AdminLayout';
-import { AdminLogin } from './AdminLogin';
-import { OverviewModule } from './modules/OverviewModule';
-import { AdmissionsModule } from './modules/AdmissionsModule';
-import { GalleryModule } from './modules/GalleryModule';
-import { EventsModule, AnnouncementsModule } from './modules/EventsModule';
-import { ProgramsModule } from './modules/ProgramsModule';
-import { SettingsModule } from './modules/SettingsModule';
-import { ContentModule } from './modules/ContentModule';
-import { TestimonialsModule, FaqsModule } from './modules/TestimonialsFaqsModule';
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect, useState, useTransition } from 'react';
+import { canOpenStaffTab, getStaffTabHref, type StaffRole, type StaffTab } from '@/admin/access';
+import { AdminLayout } from '@/admin/AdminLayout';
+import { loadStaffModule, type StaffModuleData } from '@/admin/module-data';
+import { AdmissionsModule } from '@/admin/modules/AdmissionsModule';
+import { ContentModule } from '@/admin/modules/ContentModule';
+import { AnnouncementsModule, EventsModule } from '@/admin/modules/EventsModule';
+import { GalleryModule } from '@/admin/modules/GalleryModule';
+import { OverviewModule } from '@/admin/modules/OverviewModule';
+import { ProgramsModule } from '@/admin/modules/ProgramsModule';
+import { SettingsModule } from '@/admin/modules/SettingsModule';
+import { StaffModule } from '@/admin/modules/StaffModule';
+import { FaqsModule, TestimonialsModule } from '@/admin/modules/TestimonialsFaqsModule';
 import { DataStore } from '@/services/store';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
-import {
-  AdmissionEnquiry,
-  SchoolEvent,
-  Announcement,
-  GalleryItem,
-  GalleryCategory,
-  Program,
-  SchoolSettings,
-  FAQ,
-  Testimonial,
-} from '@/types';
 
-export const AdminPage: React.FC = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    if (isSupabaseConfigured()) return false;
-    return localStorage.getItem('lmpw_admin_session') === 'true';
-  });
-  const [authChecked, setAuthChecked] = useState<boolean>(() => !isSupabaseConfigured());
-  const [activeTab, setActiveTab] = useState('overview');
+interface ModuleProps {
+  role: StaffRole;
+  data: StaffModuleData;
+  onRefresh: () => void;
+}
 
-  // Verify Supabase session on mount
+function Module({ role, data, onRefresh }: ModuleProps) {
+  const router = useRouter();
+  if (!canOpenStaffTab(role, data.tab)) return null;
+
+  switch (data.tab) {
+    case 'overview':
+      return (
+        <OverviewModule
+          {...data.summary}
+          onNavigateTab={(tab) => {
+            if (canOpenStaffTab(role, tab)) router.push(getStaffTabHref(tab));
+          }}
+        />
+      );
+    case 'admissions': return <AdmissionsModule role={role} enquiries={data.enquiries} onRefresh={onRefresh} />;
+    case 'gallery': return <GalleryModule role={role} categories={data.categories} onRefresh={onRefresh} />;
+    case 'events': return <EventsModule events={data.events} onRefresh={onRefresh} />;
+    case 'announcements': return <AnnouncementsModule announcements={data.announcements} onRefresh={onRefresh} />;
+    case 'programs': return <ProgramsModule programs={data.programs} onRefresh={onRefresh} />;
+    case 'testimonials': return <TestimonialsModule testimonials={data.testimonials} onRefresh={onRefresh} />;
+    case 'faqs': return <FaqsModule faqs={data.faqs} onRefresh={onRefresh} />;
+    case 'content': return <ContentModule />;
+    case 'settings': return <SettingsModule settings={data.settings} onRefresh={onRefresh} />;
+    case 'staff': return <StaffModule records={data.records} />;
+  }
+}
+
+function LoadError({ onRetry, pending }: { onRetry: () => void; pending: boolean }) {
+  return (
+    <div className="rounded-3xl border-2 border-brand-yellow bg-white p-6 shadow-card">
+      <p role="alert" className="font-bold">The module could not be loaded.</p>
+      <button type="button" onClick={onRetry} disabled={pending} className="mt-3 rounded-xl bg-brand-yellow px-4 py-2 text-sm font-bold">
+        {pending ? 'Loading…' : 'Try again'}
+      </button>
+    </div>
+  );
+}
+
+function DemoModule({ tab }: { tab: Exclude<StaffTab, 'staff'> }) {
+  const [data, setData] = useState<StaffModuleData>();
+  const [failed, setFailed] = useState(false);
+  const [revision, setRevision] = useState(0);
+
   useEffect(() => {
-    if (isSupabaseConfigured() && supabase) {
-      supabase.auth.getSession().then(({ data }) => {
-        if (data.session) {
-          setIsAuthenticated(true);
-          if (data.session.user?.email) {
-            localStorage.setItem('lmpw_admin_email', data.session.user.email);
-          }
-        } else {
-          setIsAuthenticated(false);
+    let current = true;
+    loadStaffModule(DataStore, tab).then(
+      (nextData) => {
+        if (current) {
+          setData(nextData);
+          setFailed(false);
         }
-        setAuthChecked(true);
-      });
-      const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-        setIsAuthenticated(!!session);
-        if (session?.user?.email) {
-          localStorage.setItem('lmpw_admin_email', session.user.email);
-        } else {
-          localStorage.removeItem('lmpw_admin_email');
-        }
-      });
-      return () => {
-        sub.subscription.unsubscribe();
-      };
-    }
-  }, []);
-
-  // Keep admin portal out of search indexes
-  useEffect(() => {
-    document.title = 'School Administration Portal';
-    let meta = document.querySelector('meta[name="robots"]');
-    if (!meta) {
-      meta = document.createElement('meta');
-      meta.setAttribute('name', 'robots');
-      document.head.appendChild(meta);
-    }
-    meta.setAttribute('content', 'noindex, nofollow');
-    return () => {
-      meta?.setAttribute('content', 'index, follow');
-    };
-  }, []);
-
-  // State data
-  const [enquiries, setEnquiries] = useState<AdmissionEnquiry[]>([]);
-  const [events, setEvents] = useState<SchoolEvent[]>([]);
-  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
-  const [categories, setCategories] = useState<GalleryCategory[]>([]);
-  const [programs, setPrograms] = useState<Program[]>([]);
-  const [settings, setSettings] = useState<SchoolSettings | null>(null);
-  const [faqs, setFaqs] = useState<FAQ[]>([]);
-  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
-
-  const refreshData = async () => {
-    const [enq, ev, ann, gal, cat, prg, st, fq, tst] = await Promise.all([
-      DataStore.getAdmissionEnquiries(),
-      DataStore.getEvents(),
-      DataStore.getAnnouncements(),
-      DataStore.getGalleryItems(),
-      DataStore.getGalleryCategories(),
-      DataStore.getPrograms(),
-      DataStore.getSettings(),
-      DataStore.getFAQs(),
-      DataStore.getTestimonials(),
-    ]);
-    setEnquiries(enq);
-    setEvents(ev);
-    setAnnouncements(ann);
-    setGalleryItems(gal);
-    setCategories(cat);
-    setPrograms(prg);
-    setSettings(st);
-    setFaqs(fq);
-    setTestimonials(tst);
-  };
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      refreshData();
-    }
-  }, [isAuthenticated]);
-
-  const handleLoginSuccess = (email: string) => {
-    localStorage.setItem('lmpw_admin_session', 'true');
-    localStorage.setItem('lmpw_admin_email', email);
-    setIsAuthenticated(true);
-  };
-
-  const handleLogout = async () => {
-    if (isSupabaseConfigured() && supabase) {
-      await supabase.auth.signOut();
-    }
-    localStorage.removeItem('lmpw_admin_session');
-    localStorage.removeItem('lmpw_admin_email');
-    setIsAuthenticated(false);
-  };
-
-  if (!authChecked) {
-    return (
-      <div className="min-h-screen bg-brand-cream flex items-center justify-center">
-        <div className="text-brand-brown font-bubble text-lg">Verifying session...</div>
-      </div>
+      },
+      () => { if (current) setFailed(true); },
     );
-  }
+    return () => { current = false; };
+  }, [tab, revision]);
 
-  if (!isAuthenticated) {
-    return <AdminLogin onLoginSuccess={handleLoginSuccess} />;
-  }
+  const refresh = () => setRevision((count) => count + 1);
+  if (failed) return <LoadError onRetry={refresh} pending={false} />;
+  if (!data) return <p role="status">Loading demo data…</p>;
+  return <Module role="owner" data={data} onRefresh={refresh} />;
+}
+
+export function AdminPage({ role, tab, data, demo = false, signOutFailed = false }: {
+  role: StaffRole;
+  tab: StaffTab;
+  data: StaffModuleData | null;
+  demo?: boolean;
+  signOutFailed?: boolean;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const refresh = () => startTransition(() => router.refresh());
 
   return (
-    <AdminLayout
-      activeTab={activeTab}
-      onTabChange={setActiveTab}
-      onLogout={handleLogout}
-    >
-      {activeTab === 'overview' && (
-        <OverviewModule
-          enquiries={enquiries}
-          events={events}
-          announcements={announcements}
-          galleryItems={galleryItems}
-          onNavigateTab={setActiveTab}
-        />
-      )}
-
-      {activeTab === 'admissions' && (
-        <AdmissionsModule enquiries={enquiries} onRefresh={refreshData} />
-      )}
-
-      {activeTab === 'gallery' && (
-        <GalleryModule items={galleryItems} categories={categories} onRefresh={refreshData} />
-      )}
-
-      {activeTab === 'events' && (
-        <EventsModule events={events} onRefresh={refreshData} />
-      )}
-
-      {activeTab === 'announcements' && (
-        <AnnouncementsModule announcements={announcements} onRefresh={refreshData} />
-      )}
-
-      {activeTab === 'programs' && (
-        <ProgramsModule programs={programs} onRefresh={refreshData} />
-      )}
-
-      {activeTab === 'testimonials' && (
-        <TestimonialsModule testimonials={testimonials} onRefresh={refreshData} />
-      )}
-
-      {activeTab === 'faqs' && (
-        <FaqsModule faqs={faqs} onRefresh={refreshData} />
-      )}
-
-      {activeTab === 'content' && <ContentModule />}
-
-      {activeTab === 'settings' && settings && (
-        <SettingsModule settings={settings} onRefresh={refreshData} />
-      )}
+    <AdminLayout activeTab={tab} role={role} demo={demo}>
+      {signOutFailed && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-brand-red">Could not sign out. Try again.</p>}
+      {demo ? (tab === 'staff' ? <StaffModule records={[]} demo /> : <DemoModule key={tab} tab={tab} />) : data ? (
+        <Module key={tab} role={role} data={data} onRefresh={refresh} />
+      ) : <LoadError onRetry={refresh} pending={pending} />}
     </AdminLayout>
   );
-};
+}

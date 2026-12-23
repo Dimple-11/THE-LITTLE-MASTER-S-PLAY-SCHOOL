@@ -1,5 +1,6 @@
+import { useStaffWrite } from './useStaffWrite';
 import React, { useState } from 'react';
-import { MessageSquare, Plus, Trash2, CheckCircle2, Star, HelpCircle } from 'lucide-react';
+import { MessageSquare, Plus, Trash2 } from 'lucide-react';
 import { Testimonial, FAQ } from '@/types';
 import { DataStore } from '@/services/store';
 
@@ -9,6 +10,7 @@ interface TestimonialsModuleProps {
 }
 
 export const TestimonialsModule: React.FC<TestimonialsModuleProps> = ({ testimonials, onRefresh }) => {
+  const { save, warning } = useStaffWrite();
   const [showAdd, setShowAdd] = useState(false);
   const [parentName, setParentName] = useState('');
   const [childInfo, setChildInfo] = useState('');
@@ -19,7 +21,7 @@ export const TestimonialsModule: React.FC<TestimonialsModuleProps> = ({ testimon
     e.preventDefault();
     if (!parentName || !content) return;
 
-    await DataStore.addTestimonial({
+    if (!(await save(() => DataStore.addTestimonial({
       parent_name: parentName.trim(),
       child_info: childInfo.trim() || 'Parent of Little Master',
       rating,
@@ -27,7 +29,7 @@ export const TestimonialsModule: React.FC<TestimonialsModuleProps> = ({ testimon
       is_approved: true,
       is_published: true,
       display_order: testimonials.length + 1,
-    });
+    })))) return;
 
     setParentName('');
     setChildInfo('');
@@ -37,19 +39,20 @@ export const TestimonialsModule: React.FC<TestimonialsModuleProps> = ({ testimon
   };
 
   const handleToggle = async (t: Testimonial) => {
-    await DataStore.updateTestimonial(t.id, { is_published: !t.is_published });
+    if (!(await save(() => DataStore.updateTestimonial(t.id, { is_published: !t.is_published })))) return;
     onRefresh();
   };
 
   const handleDelete = async (id: string) => {
     if (window.confirm('Delete this testimonial?')) {
-      await DataStore.deleteTestimonial(id);
+      if (!(await save(() => DataStore.deleteTestimonial(id)))) return;
       onRefresh();
     }
   };
 
   return (
     <div className="space-y-6">
+      {warning}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bubble text-brand-brown">Parent Testimonials</h1>
@@ -95,6 +98,13 @@ export const TestimonialsModule: React.FC<TestimonialsModuleProps> = ({ testimon
               />
             </div>
           </div>
+
+          <label className="flex items-center gap-3 text-sm font-bold">
+            Rating
+            <select className="rounded-lg p-2" value={rating} onChange={e => setRating(Number(e.target.value))}>
+              {[5,4,3,2,1].map(n => <option key={n} value={n}>{n} / 5</option>)}
+            </select>
+          </label>
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown mb-1">
@@ -147,7 +157,7 @@ export const TestimonialsModule: React.FC<TestimonialsModuleProps> = ({ testimon
                 <div>
                   <div className="font-bubble text-base text-brand-brown font-bold">{t.parent_name}</div>
                   <div className="text-xs text-stone-500">{t.child_info}</div>
-                  <p className="text-xs text-stone-700 mt-1 italic">"{t.content}"</p>
+                  <p className="text-xs text-stone-700 mt-1 italic">“{t.content}”</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
@@ -177,6 +187,7 @@ interface FaqsModuleProps {
 }
 
 export const FaqsModule: React.FC<FaqsModuleProps> = ({ faqs, onRefresh }) => {
+  const { save, warning } = useStaffWrite();
   const [showAdd, setShowAdd] = useState(false);
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
@@ -186,13 +197,13 @@ export const FaqsModule: React.FC<FaqsModuleProps> = ({ faqs, onRefresh }) => {
     e.preventDefault();
     if (!question || !answer) return;
 
-    await DataStore.addFAQ({
+    if (!(await save(() => DataStore.addFAQ({
       category,
       question: question.trim(),
       answer: answer.trim(),
       display_order: faqs.length + 1,
       is_published: true,
-    });
+    })))) return;
 
     setQuestion('');
     setAnswer('');
@@ -202,13 +213,14 @@ export const FaqsModule: React.FC<FaqsModuleProps> = ({ faqs, onRefresh }) => {
 
   const handleDelete = async (id: string) => {
     if (window.confirm('Delete this FAQ?')) {
-      await DataStore.deleteFAQ(id);
+      if (!(await save(() => DataStore.deleteFAQ(id)))) return;
       onRefresh();
     }
   };
 
   return (
     <div className="space-y-6">
+      {warning}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bubble text-brand-brown">FAQs Management</h1>

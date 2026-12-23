@@ -3,6 +3,6 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "setup": "echo \"Run backend/supabase/schema.sql in the Supabase SQL Editor.\""
+    "setup": "supabase start"
   }
 }

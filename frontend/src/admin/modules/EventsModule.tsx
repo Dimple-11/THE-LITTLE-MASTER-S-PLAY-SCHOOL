@@ -1,5 +1,6 @@
+import { useStaffWrite } from './useStaffWrite';
 import React, { useState } from 'react';
-import { Calendar, Plus, Trash2, Edit2, Clock, MapPin, Eye, EyeOff } from 'lucide-react';
+import { Calendar, Plus, Trash2, Clock, Eye, EyeOff } from 'lucide-react';
 import { SchoolEvent, Announcement } from '@/types';
 import { DataStore } from '@/services/store';
 
@@ -9,6 +10,7 @@ interface EventsModuleProps {
 }
 
 export const EventsModule: React.FC<EventsModuleProps> = ({ events, onRefresh }) => {
+  const { save, warning } = useStaffWrite();
   const [showAddForm, setShowAddForm] = useState(false);
   const [title, setTitle] = useState('');
   const [eventDate, setEventDate] = useState('');
@@ -22,7 +24,7 @@ export const EventsModule: React.FC<EventsModuleProps> = ({ events, onRefresh })
     e.preventDefault();
     if (!title || !eventDate || !shortDesc) return;
 
-    await DataStore.addEvent({
+    if (!(await save(() => DataStore.addEvent({
       title: title.trim(),
       slug: title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       event_date: eventDate,
@@ -33,7 +35,7 @@ export const EventsModule: React.FC<EventsModuleProps> = ({ events, onRefresh })
       full_details: fullDetails.trim() || undefined,
       is_published: true,
       is_featured: false,
-    });
+    })))) return;
 
     setTitle('');
     setEventDate('');
@@ -44,19 +46,20 @@ export const EventsModule: React.FC<EventsModuleProps> = ({ events, onRefresh })
   };
 
   const handleTogglePublish = async (evt: SchoolEvent) => {
-    await DataStore.updateEvent(evt.id, { is_published: !evt.is_published });
+    if (!(await save(() => DataStore.updateEvent(evt.id, { is_published: !evt.is_published })))) return;
     onRefresh();
   };
 
   const handleDelete = async (id: string) => {
     if (window.confirm('Delete this event?')) {
-      await DataStore.deleteEvent(id);
+      if (!(await save(() => DataStore.deleteEvent(id)))) return;
       onRefresh();
     }
   };
 
   return (
     <div className="space-y-6">
+      {warning}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bubble text-brand-brown">Events & Celebrations</h1>
@@ -238,6 +241,7 @@ interface AnnouncementsModuleProps {
 }
 
 export const AnnouncementsModule: React.FC<AnnouncementsModuleProps> = ({ announcements, onRefresh }) => {
+  const { save, warning } = useStaffWrite();
   const [showAddForm, setShowAddForm] = useState(false);
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('General Notice');
@@ -249,15 +253,15 @@ export const AnnouncementsModule: React.FC<AnnouncementsModuleProps> = ({ announ
     e.preventDefault();
     if (!title || !content) return;
 
-    await DataStore.addAnnouncement({
+    if (!(await save(() => DataStore.addAnnouncement({
       title: title.trim(),
       category,
       priority,
       content: content.trim(),
       is_pinned: isPinned,
       is_published: true,
-      published_date: new Date().toISOString().split('T')[0],
-    });
+      published_date: new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Kolkata' }),
+    })))) return;
 
     setTitle('');
     setContent('');
@@ -267,13 +271,14 @@ export const AnnouncementsModule: React.FC<AnnouncementsModuleProps> = ({ announ
 
   const handleDelete = async (id: string) => {
     if (window.confirm('Delete this announcement?')) {
-      await DataStore.deleteAnnouncement(id);
+      if (!(await save(() => DataStore.deleteAnnouncement(id)))) return;
       onRefresh();
     }
   };
 
   return (
     <div className="space-y-6">
+      {warning}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bubble text-brand-brown">School Notices & Announcements</h1>
@@ -325,6 +330,13 @@ export const AnnouncementsModule: React.FC<AnnouncementsModuleProps> = ({ announ
               </select>
             </div>
           </div>
+
+          <label className="flex items-center gap-3 text-sm font-bold">
+            Priority
+            <select className="rounded-lg p-2" value={priority} onChange={e => setPriority(e.target.value as typeof priority)}>
+              {['low', 'normal', 'high', 'urgent'].map(value => <option key={value}>{value}</option>)}
+            </select>
+          </label>
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown mb-1">

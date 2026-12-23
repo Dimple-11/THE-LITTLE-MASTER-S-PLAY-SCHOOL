@@ -1,14 +1,14 @@
-import React, { useState } from 'react';
+'use client';
+
+import React, { useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, Send, Sparkles, CheckCircle2, Phone, User, Mail, Calendar, HelpCircle, HeartHandshake } from 'lucide-react';
-import confetti from 'canvas-confetti';
-import { DataStore } from '@/services/store';
+import { X, Send, CheckCircle2, Phone, User, Mail } from 'lucide-react';
+import { useEnquiry } from './useEnquiry';
 
 const admissionSchema = z.object({
-  parent_name: z.string().min(2, 'Please enter parent/guardian name'),
+  parent_name: z.string().trim().max(100).min(2, 'Please enter parent/guardian name'),
   phone: z.string().regex(/^[0-9+ -]{10,15}$/, 'Please enter a valid 10-digit phone number'),
   email: z.string().email('Please enter a valid email address').optional().or(z.literal('')),
   child_name: z.string().optional().or(z.literal('')),
@@ -22,23 +22,35 @@ const admissionSchema = z.object({
 type AdmissionFormData = z.infer<typeof admissionSchema>;
 
 interface AdmissionModalProps {
-  isOpen: boolean;
+  session?: string;
+  classes?: AdmissionFormData['interested_class'][];
   onClose: () => void;
   defaultClass?: 'Playgroup' | 'Nursery' | 'LKG' | 'UKG';
 }
 
 export const AdmissionModal: React.FC<AdmissionModalProps> = ({
-  isOpen,
+  session,
   onClose,
   defaultClass = 'Playgroup',
+  classes = ['Playgroup', 'Nursery', 'LKG', 'UKG'],
 }) => {
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    return () => element.close();
+  }, []);
+
+  function closeDialog() {
+    dialog.current?.close();
+    onClose();
+  }
+
+  const { submit, verification, submittedRef, isSubmitting, disabled } = useEnquiry('admission');
 
   const {
     register,
     handleSubmit,
-    reset,
     formState: { errors },
   } = useForm<AdmissionFormData>({
     resolver: zodResolver(admissionSchema),
@@ -47,64 +59,19 @@ export const AdmissionModal: React.FC<AdmissionModalProps> = ({
       phone: '',
       email: '',
       child_name: '',
-      child_age_group: '2.5 to 3.5 Years',
+      child_age_group: '',
       interested_class: defaultClass,
       message: '',
     },
   });
 
-  const onSubmit = async (data: AdmissionFormData) => {
-    setIsSubmitting(true);
-    try {
-      const result = await DataStore.submitAdmissionEnquiry({
-        parent_name: data.parent_name,
-        phone: data.phone,
-        email: data.email || undefined,
-        child_name: data.child_name || undefined,
-        child_age_group: data.child_age_group,
-        interested_class: data.interested_class,
-        message: data.message || undefined,
-      });
-
-      if (result.success) {
-        setSubmittedRef(result.reference_id);
-        try {
-          confetti({
-            particleCount: 60,
-            spread: 70,
-            origin: { y: 0.6 },
-            colors: ['#FFD929', '#FF941E', '#1749D6', '#07852C', '#F21D1D'],
-          });
-        } catch {
-          // ignore
-        }
-        reset();
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleClose = () => {
-    setSubmittedRef(null);
-    onClose();
-  };
-
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto p-4 flex items-center justify-center bg-brand-brown/60 backdrop-blur-sm">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 15 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className="relative w-full max-w-xl bg-brand-cream border-4 border-brand-yellow rounded-4xl shadow-2xl p-6 md:p-8 overflow-hidden text-brand-brown"
-      >
+    <dialog ref={dialog} aria-label="Admission enquiry" onCancel={closeDialog}
+      className="enquiry-dialog bg-brand-cream text-brand-brown">
+      <div className="relative p-5 sm:p-8">
         {/* Close Button */}
         <button
-          onClick={handleClose}
+          onClick={closeDialog}
           className="absolute top-5 right-5 w-10 h-10 rounded-full bg-white hover:bg-brand-orange hover:text-white border border-brand-orange/30 flex items-center justify-center transition-all z-10 shadow-sm"
           aria-label="Close dialog"
         >
@@ -113,7 +80,7 @@ export const AdmissionModal: React.FC<AdmissionModalProps> = ({
 
         {submittedRef ? (
           /* Confirmation State */
-          <div className="text-center py-6">
+          <div role="status" className="text-center py-6">
             <div className="w-20 h-20 rounded-full bg-brand-green/20 text-brand-green flex items-center justify-center mx-auto mb-4">
               <CheckCircle2 className="w-12 h-12 stroke-[2.5]" />
             </div>
@@ -121,7 +88,7 @@ export const AdmissionModal: React.FC<AdmissionModalProps> = ({
               Enquiry Received with Joy!
             </h3>
             <p className="text-stone-600 mb-6 font-medium">
-              Thank you for considering The Little Master's Play Way School. Our admissions coordinator will connect with you shortly for a warm campus walkthrough.
+              Thank you for considering The Little Master’s Play Way School. Our admissions coordinator will connect with you shortly for a warm campus walkthrough.
             </p>
 
             <div className="bg-white rounded-2xl p-4 border-2 border-dashed border-brand-orange/40 max-w-sm mx-auto mb-6">
@@ -134,7 +101,7 @@ export const AdmissionModal: React.FC<AdmissionModalProps> = ({
             </div>
 
             <button
-              onClick={handleClose}
+              onClick={closeDialog}
               className="px-8 py-3 rounded-full bg-brand-orange hover:bg-brand-deepOrange text-white font-bubble text-lg font-bold shadow-playful-orange hover:scale-105 active:scale-95 transition-all"
             >
               Done & Explore Website
@@ -143,30 +110,21 @@ export const AdmissionModal: React.FC<AdmissionModalProps> = ({
         ) : (
           /* Form State */
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="px-3 py-1 rounded-full bg-brand-yellow/40 text-brand-deepOrange font-bubble text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-brand-orange" />
-                Session 2027-28 Open
-              </span>
-            </div>
-
-            <h3 className="text-2xl md:text-3xl font-bubble text-brand-brown mb-1">
-              Admission Enquiry
-            </h3>
-            <p className="text-stone-600 text-sm mb-6">
-              Fill in your details below. We would love to welcome you and your child into our cheerful learning family!
+            <h2 className="text-2xl sm:text-3xl font-bubble mr-12">Admission Enquiry</h2>
+            <p className="text-stone-600 text-sm mt-2 mb-5">
+              Ask about classes or arrange a school visit{session ? ' for ' + session : ''}.
             </p>
 
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <form onSubmit={handleSubmit(submit)} className="space-y-4">
               {/* Parent Name */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown mb-1">
-                  Parent / Guardian Name *
+                <label htmlFor="enquiry-parent_name" className="block mb-1">
+                  Parent or guardian name *
                 </label>
                 <div className="relative">
                   <User className="absolute left-3.5 top-3 w-4 h-4 text-stone-400" />
                   <input
-                    {...register('parent_name')}
+                    id="enquiry-parent_name" {...register('parent_name')}
                     placeholder="e.g. Ramesh Kumar"
                     className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-brand-orange/30 focus:border-brand-orange focus:ring-2 focus:ring-brand-yellow/50 outline-none font-medium text-sm transition-all"
                   />
@@ -179,14 +137,14 @@ export const AdmissionModal: React.FC<AdmissionModalProps> = ({
               {/* Phone & Email Row */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown mb-1">
-                    Phone / WhatsApp Number *
+                  <label htmlFor="enquiry-phone" className="block mb-1">
+                    Phone or WhatsApp number *
                   </label>
                   <div className="relative">
                     <Phone className="absolute left-3.5 top-3 w-4 h-4 text-stone-400" />
                     <input
-                      {...register('phone')}
-                      placeholder="+91 98765 43210"
+                      id="enquiry-phone" {...register('phone')}
+                      type="tel" placeholder="+91 98765 43210"
                       className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-brand-orange/30 focus:border-brand-orange focus:ring-2 focus:ring-brand-yellow/50 outline-none font-medium text-sm transition-all"
                     />
                   </div>
@@ -196,13 +154,13 @@ export const AdmissionModal: React.FC<AdmissionModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown mb-1">
-                    Email Address (Optional)
+                  <label htmlFor="enquiry-email" className="block mb-1">
+                    Email (optional)
                   </label>
                   <div className="relative">
                     <Mail className="absolute left-3.5 top-3 w-4 h-4 text-stone-400" />
                     <input
-                      {...register('email')}
+                      type="email" id="enquiry-email" {...register('email')}
                       placeholder="parent@example.com"
                       className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-brand-orange/30 focus:border-brand-orange focus:ring-2 focus:ring-brand-yellow/50 outline-none font-medium text-sm transition-all"
                     />
@@ -216,50 +174,61 @@ export const AdmissionModal: React.FC<AdmissionModalProps> = ({
               {/* Child Details Row */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown mb-1">
-                    Child's Name (Optional)
+                  <label htmlFor="enquiry-child_name" className="block mb-1">
+                    Child’s name (optional)
                   </label>
                   <input
-                    {...register('child_name')}
+                    maxLength={100} id="enquiry-child_name" {...register('child_name')}
                     placeholder="Child's first name"
                     className="w-full px-4 py-2.5 rounded-2xl bg-white border border-brand-orange/30 focus:border-brand-orange focus:ring-2 focus:ring-brand-yellow/50 outline-none font-medium text-sm transition-all"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown mb-1">
-                    Interested Class *
+                  <label htmlFor="enquiry-interested_class" className="block mb-1">
+                    Interested class *
                   </label>
                   <select
-                    {...register('interested_class')}
+                    id="enquiry-interested_class" {...register('interested_class')}
                     className="w-full px-4 py-2.5 rounded-2xl bg-white border border-brand-orange/30 focus:border-brand-orange focus:ring-2 focus:ring-brand-yellow/50 outline-none font-medium text-sm transition-all cursor-pointer"
                   >
-                    <option value="Playgroup">Playgroup (1.5 - 2.5 yrs)</option>
-                    <option value="Nursery">Nursery (2.5 - 3.5 yrs)</option>
-                    <option value="LKG">Junior KG / LKG (3.5 - 4.5 yrs)</option>
-                    <option value="UKG">Senior KG / UKG (4.5 - 5.5 yrs)</option>
+                    {classes.map(name => <option key={name} value={name}>{name}</option>)}
                   </select>
                 </div>
               </div>
 
+              <div>
+                <label htmlFor="enquiry-age" className="block mb-1">Child’s age group *</label>
+                <select id="enquiry-age" {...register('child_age_group')}
+                  className="w-full px-4 py-2.5 rounded-2xl bg-white border border-brand-orange/30">
+                  <option value="">Select age group</option>
+                  <option>1.5 to 2.5 Years</option>
+                  <option>2.5 to 3.5 Years</option>
+                  <option>3.5 to 4.5 Years</option>
+                  <option>4.5 to 5.5 Years</option>
+                  <option>Other</option>
+                </select>
+                {errors.child_age_group && <p role="alert">{errors.child_age_group.message}</p>}
+              </div>
+
               {/* Message */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown mb-1">
-                  Questions or Preferred Visit Timing (Optional)
+                <label htmlFor="enquiry-message" className="block mb-1">
+                  Questions or preferred visit time (optional)
                 </label>
                 <textarea
-                  {...register('message')}
+                  maxLength={1000} id="enquiry-message" {...register('message')}
                   rows={2}
                   placeholder="Tell us about your child or when you would like to visit..."
                   className="w-full px-4 py-2.5 rounded-2xl bg-white border border-brand-orange/30 focus:border-brand-orange focus:ring-2 focus:ring-brand-yellow/50 outline-none font-medium text-sm transition-all resize-none"
                 />
               </div>
 
-              {/* Submit CTA */}
+              {verification}
               <button
                 type="submit"
-                disabled={isSubmitting}
-                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-brand-orange to-brand-deepOrange hover:from-brand-deepOrange hover:to-brand-orange text-white font-bubble text-lg font-bold shadow-playful-orange hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-2 disabled:opacity-70 cursor-pointer mt-2"
+                disabled={disabled}
+                className="w-full py-3.5 rounded-2xl bg-brand-orange text-white font-bubble text-lg font-bold shadow-playful-orange hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-2 disabled:opacity-70 cursor-pointer mt-2"
               >
                 {isSubmitting ? (
                   <span>Sending Enquiry...</span>
@@ -272,12 +241,12 @@ export const AdmissionModal: React.FC<AdmissionModalProps> = ({
               </button>
 
               <p className="text-center text-xs text-stone-500 font-medium">
-                🔒 We respect your privacy. No spam. Only warm school communications.
+                We’ll use your details to respond to this enquiry.
               </p>
             </form>
           </div>
         )}
-      </motion.div>
-    </div>
+      </div>
+    </dialog>
   );
 };

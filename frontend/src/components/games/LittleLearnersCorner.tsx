@@ -1,7 +1,9 @@
+'use client';
+
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
-import { Sparkles, RefreshCw, Trophy, Heart, Star, CheckCircle2, Award } from 'lucide-react';
+import { Sparkles, RefreshCw, Trophy, Heart, Star, CheckCircle2 } from 'lucide-react';
 
 type GameMode = 'colors' | 'shapes' | 'alphabet' | 'counting' | 'numbers';
 
@@ -95,7 +97,7 @@ export const LittleLearnersCorner: React.FC = () => {
           <span>Interactive Play Station</span>
         </div>
         <h2 className="text-3xl md:text-5xl font-bubble text-brand-brown mb-3">
-          Little Learners' Corner
+          Little Learners&apos; Corner
         </h2>
         <p className="text-stone-600 font-medium text-base md:text-lg">
           Tap, match, count, and learn! Simple playful brain-boosters designed for happy toddlers.
@@ -160,7 +162,7 @@ export const LittleLearnersCorner: React.FC = () => {
                 <CheckCircle2 className="w-12 h-12 text-brand-green" />
               </div>
               <h4 className="text-3xl font-bubble text-brand-green mb-1">Super Job, Little Master! 🌟</h4>
-              <p className="text-stone-600 font-semibold">That's exactly right!</p>
+              <p className="text-stone-600 font-semibold">That&apos;s exactly right!</p>
             </motion.div>
           )}
 
@@ -256,7 +258,7 @@ export const LittleLearnersCorner: React.FC = () => {
                   <p className="text-sm font-bold uppercase tracking-wider text-brand-red mb-1">Alphabet Fun</p>
                   <div className="text-6xl mb-2">{q.emoji}</div>
                   <h3 className="text-2xl md:text-3xl font-bubble text-brand-brown mb-6">
-                    What letter starts <span className="text-brand-red font-bold">"{q.word}"</span>?
+                    What letter starts <span className="text-brand-red font-bold">&quot;{q.word}&quot;</span>?
                   </h3>
 
                   <div className="grid grid-cols-2 gap-4">
