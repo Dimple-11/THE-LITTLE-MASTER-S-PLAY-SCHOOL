@@ -44,3 +44,7 @@ desktop.ini
 # Private school photo review material
 /output/gallery/
 /output/pdf/School-website-plan.pdf
+
+# Local Supabase CLI project state
+/backend/supabase/.temp/
+/backend/supabase/.branches/
