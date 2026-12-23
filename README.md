@@ -131,14 +131,13 @@ The application is built with an **intelligent dual-mode data layer**:
 
 ### 1. Install Dependencies
 ```bash
-cd The_Little_Master
-pnpm install
+npm run install:frontend
 ```
 
 ### 2. Configure Environment Variables
-Copy `.env.example` to `.env`:
+Copy `frontend/.env.example` to `frontend/.env`:
 ```bash
-cp .env.example .env
+copy frontend\.env.example frontend\.env
 ```
 *(Leave values blank to run in offline/local demo mode, or add your Supabase project keys to link the live database).*
 
@@ -150,9 +149,9 @@ Open `http://localhost:3000` in your web browser.
 
 ### 4. Build for Production
 ```bash
-pnpm run build
+npm run build
 ```
-The optimized, minified production assets will be generated in `dist/`.
+The optimized, minified production assets will be generated in `frontend/dist/`.
 
 ---
 
@@ -161,8 +160,8 @@ The optimized, minified production assets will be generated in `dist/`.
 When you are ready to connect a live Supabase project:
 1. Create a free project at [https://supabase.com](https://supabase.com).
 2. Go to the **SQL Editor** in your Supabase dashboard.
-3. Open `supabase/schema.sql` and run it to create tables, indexes, and Row Level Security (RLS) policies.
-4. (Optional) Run `supabase/seed.sql` to populate sample programs and initial settings.
+3. Open `backend/supabase/schema.sql` and run it to create tables, indexes, and Row Level Security (RLS) policies.
+4. (Optional) Run `backend/supabase/seed.sql` to populate sample programs and initial settings.
 5. In your Supabase dashboard under **Settings > API**, copy the **Project URL** and **Anon / Public Key**.
 6. Paste them into your `.env` file:
    ```env
