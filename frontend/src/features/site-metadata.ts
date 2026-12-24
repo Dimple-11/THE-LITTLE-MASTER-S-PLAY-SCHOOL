@@ -4,7 +4,19 @@ import type { Metadata } from 'next';
 import type { Program } from '@/types';
 import { admissionClasses } from './Academics/programs';
 
-export const siteUrl = new URL(process.env.SITE_URL || 'https://thelittlemasters.edu.in');
+function resolveSiteUrl(): URL {
+  const raw = process.env.SITE_URL?.trim();
+  if (!raw) return new URL('https://thelittlemasters.edu.in');
+  const candidate = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  try {
+    return new URL(candidate);
+  } catch {
+    console.error(`[site-metadata] Invalid SITE_URL value "${raw}"; falling back to default.`);
+    return new URL('https://thelittlemasters.edu.in');
+  }
+}
+
+export const siteUrl = resolveSiteUrl();
 export const isPreview = process.env.VERCEL_ENV === 'preview' || process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
 
 const publicPages = {
